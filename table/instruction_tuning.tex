@@ -1,0 +1,22 @@
+\begin{table}[htp!]
+\centering
+\small
+\caption{Instruction tuning on Llama 3.1 8B with AlpacaEval 2.0 (length-controlled win rate against GPT-4 Turbo).}
+\label{tab:exp_it}
+% \setlength\tabcolsep{6pt} 
+\begin{tabular}{lccc}
+    \toprule
+    Method & Params (\%) & LC Win Rate $(\uparrow)$ & SE \\
+    \midrule
+    Full SFT & 100\% & 11.49 & $\pm$0.51 \\
+    \midrule
+    Ours (nonlinear, $r{=}16$) & 0.05\% & \textbf{11.34} & $\pm$0.48 \\
+    Ours (linear, $r{=}16$) & 0.05\% & 11.00 & $\pm$0.53 \\
+    LoRA ($r{=}16$) & 0.52\% & 9.59 & $\pm$0.40 \\
+    LoRA ($r{=}8$) & 0.26\% & 10.52 & $\pm$0.48 \\
+    ReFT ($r{=}16$, all layers) & 0.05\% & 10.96 & $\pm$0.43 \\
+
+    ReFT ($r{=}4$, 4 layers) & 0.004\% & 9.50 & $\pm$0.49 \\
+    \bottomrule
+\end{tabular}
+\end{table}

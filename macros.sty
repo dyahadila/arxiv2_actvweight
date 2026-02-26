@@ -1,0 +1,262 @@
+% Macros for: Weight Updates as Activation Shifts
+% Adapted from mathcommands.tex for arxiv-template format
+
+%% Theorem environments
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{question}[theorem]{Question}
+\newtheorem{conj}{Conjecture}
+\newtheorem{cond}[theorem]{Condition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corrollary}{Corrollary}
+\newtheorem{informal theorem}[theorem]{Theorem (informal statement)}
+\newtheorem{condition}[theorem]{Condition}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{claim}[theorem]{Claim}
+\newtheorem{fact}[theorem]{Fact}
+\newtheorem{obs}[theorem]{Observation}
+\newtheorem{remark}[theorem]{Remark}
+\newtheorem{infproposition}[theorem]{Proposition (Informal)}
+\newtheorem{observation}[theorem]{Observation}
+\newtheorem{assumption}[theorem]{Assumption}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{example}{Example}
+\newcommand{\eqdef}{\coloneqq}
+
+\newcommand{\prt}[1]{\frac{\partial}{\partial #1}}
+
+%% Bold uppercase
+\newcommand{\bA}{\mathbf{A}}
+\newcommand{\bB}{\mathbf{B}}
+\newcommand{\bC}{\mathbf{C}}
+\newcommand{\bD}{\mathbf{D}}
+\newcommand{\bE}{\mathbf{E}}
+\newcommand{\bF}{\mathbf{F}}
+\newcommand{\bG}{\mathbf{G}}
+\newcommand{\bH}{\mathbf{H}}
+\newcommand{\bI}{\mathbf{I}}
+\newcommand{\bJ}{\mathbf{J}}
+\newcommand{\bK}{\mathbf{K}}
+\newcommand{\bL}{\mathbf{L}}
+\newcommand{\bM}{\mathbf{M}}
+\newcommand{\bN}{\mathbf{N}}
+\newcommand{\bO}{\mathbf{O}}
+\newcommand{\bP}{\mathbf{P}}
+\newcommand{\bQ}{\mathbf{Q}}
+\newcommand{\bR}{\mathbf{R}}
+\newcommand{\bS}{\mathbf{S}}
+\newcommand{\bT}{\mathbf{T}}
+\newcommand{\bU}{\mathbf{U}}
+\newcommand{\bV}{\mathbf{V}}
+\newcommand{\bW}{\mathbf{W}}
+\newcommand{\bX}{\mathbf{X}}
+\newcommand{\bY}{\mathbf{Y}}
+\newcommand{\bZ}{\mathbf{Z}}
+
+%% Bold lowercase
+\newcommand{\ba}{\mathbf{a}}
+\newcommand{\bb}{\mathbf{b}}
+\newcommand{\bc}{\mathbf{c}}
+\newcommand{\bd}{\mathbf{d}}
+\newcommand{\be}{\mathbf{e}}
+% \newcommand{\bf}{\mathbf{f}}
+\newcommand{\bg}{\mathbf{g}}
+\newcommand{\bh}{\mathbf{h}}
+\newcommand{\bi}{\mathbf{i}}
+\newcommand{\bj}{\mathbf{j}}
+\newcommand{\bk}{\mathbf{k}}
+\newcommand{\bl}{\mathbf{l}}
+% \newcommand{\bm}{\mathbf{m}}
+\newcommand{\bn}{\mathbf{n}}
+\newcommand{\bo}{\mathbf{o}}
+\newcommand{\bp}{\mathbf{p}}
+\newcommand{\bq}{\mathbf{q}}
+\newcommand{\br}{\mathbf{r}}
+\newcommand{\bs}{\mathbf{s}}
+\newcommand{\bt}{\mathbf{t}}
+\newcommand{\bu}{\mathbf{u}}
+\newcommand{\bv}{\mathbf{v}}
+\newcommand{\bw}{\mathbf{w}}
+\newcommand{\bx}{\mathbf{x}}
+\newcommand{\by}{\mathbf{y}}
+\newcommand{\bz}{\mathbf{z}}
+
+%% Calligraphic uppercase
+\newcommand{\cA}{\mathcal{A}}
+\newcommand{\cB}{\mathcal{B}}
+\newcommand{\cC}{\mathcal{C}}
+\newcommand{\cD}{\mathcal{D}}
+\newcommand{\cE}{\mathcal{E}}
+\newcommand{\cF}{\mathcal{F}}
+\newcommand{\cG}{\mathcal{G}}
+\newcommand{\cH}{\mathcal{H}}
+\newcommand{\cI}{\mathcal{I}}
+\newcommand{\cJ}{\mathcal{J}}
+\newcommand{\cK}{\mathcal{K}}
+\newcommand{\cL}{\mathcal{L}}
+\newcommand{\cM}{\mathcal{M}}
+\newcommand{\cN}{\mathcal{N}}
+\newcommand{\cO}{\mathcal{O}}
+\newcommand{\cP}{\mathcal{P}}
+\newcommand{\cQ}{\mathcal{Q}}
+\newcommand{\cR}{\mathcal{R}}
+\newcommand{\cS}{\mathcal{S}}
+\newcommand{\cT}{\mathcal{T}}
+\newcommand{\cU}{\mathcal{U}}
+\newcommand{\cV}{\mathcal{V}}
+\newcommand{\cW}{\mathcal{W}}
+\newcommand{\cX}{\mathcal{X}}
+\newcommand{\cY}{\mathcal{Y}}
+\newcommand{\cZ}{\mathcal{Z}}
+
+%% Calligraphic lowercase
+\newcommand{\ca}{\mathcal{a}}
+\newcommand{\cb}{\mathcal{b}}
+\newcommand{\cc}{\mathcal{c}}
+\newcommand{\cd}{\mathcal{d}}
+\newcommand{\ce}{\mathcal{e}}
+\newcommand{\cf}{\mathcal{f}}
+\newcommand{\cg}{\mathcal{g}}
+\newcommand{\ch}{\mathcal{h}}
+\newcommand{\ci}{\mathcal{i}}
+\newcommand{\cj}{\mathcal{j}}
+\newcommand{\ck}{\mathcal{k}}
+\newcommand{\cl}{\mathcal{l}}
+\newcommand{\cm}{\mathcal{m}}
+\newcommand{\cn}{\mathcal{n}}
+\newcommand{\co}{\mathcal{o}}
+\newcommand{\cp}{\mathcal{p}}
+\newcommand{\cq}{\mathcal{q}}
+% \newcommand{\cr}{\mathcal{r}}
+\newcommand{\cs}{\mathcal{s}}
+\newcommand{\ct}{\mathcal{t}}
+\newcommand{\cu}{\mathcal{u}}
+\newcommand{\cv}{\mathcal{v}}
+\newcommand{\cw}{\mathcal{w}}
+\newcommand{\cx}{\mathcal{x}}
+\newcommand{\cy}{\mathcal{y}}
+\newcommand{\cz}{\mathcal{z}}
+
+%% Blackboard bold
+\newcommand{\sA}{\mathbb{A}}
+\newcommand{\sB}{\mathbb{B}}
+\newcommand{\sC}{\mathbb{C}}
+\newcommand{\sD}{\mathbb{D}}
+\newcommand{\sE}{\mathbb{E}}
+\newcommand{\sF}{\mathbb{F}}
+\newcommand{\sG}{\mathbb{G}}
+\newcommand{\sH}{\mathbb{H}}
+\newcommand{\sI}{\mathbb{I}}
+\newcommand{\sJ}{\mathbb{J}}
+\newcommand{\sK}{\mathbb{K}}
+\newcommand{\sL}{\mathbb{L}}
+\newcommand{\sM}{\mathbb{M}}
+\newcommand{\sN}{\mathbb{N}}
+\newcommand{\sO}{\mathbb{O}}
+\newcommand{\sP}{\mathbb{P}}
+\newcommand{\sQ}{\mathbb{Q}}
+\newcommand{\sR}{\mathbb{R}}
+\newcommand{\sS}{\mathbb{S}}
+\newcommand{\sT}{\mathbb{T}}
+\newcommand{\sU}{\mathbb{U}}
+\newcommand{\sV}{\mathbb{V}}
+\newcommand{\sW}{\mathbb{W}}
+\newcommand{\sX}{\mathbb{X}}
+\newcommand{\sY}{\mathbb{Y}}
+\newcommand{\sZ}{\mathbb{Z}}
+
+%% Common shortcuts
+\newcommand{\wperp}{(\vec w^\ast)^{\perp_\vec w}}
+\newcommand{\lp}{\left}
+\newcommand{\rp}{\right}
+\newcommand\norm[1]{\left\| #1 \right\|}
+\newcommand\snorm[2]{\left\| #2 \right\|_{#1}}
+\DeclareMathOperator*{\pr}{\mathbf{Pr}}
+\DeclareMathOperator*{\E}{\mathbf{E}}
+\newcommand{\proj}{\mathrm{proj}}
+\newcommand{\me}{\mathrm{e}}
+\newcommand{\mrm}{\mathrm}
+\def\d{\mathrm{d}}
+\newcommand{\normal}{\mathcal{N}}
+
+\DeclareMathOperator*{\argmin}{argmin}
+\DeclareMathOperator*{\argmax}{argmax}
+\DeclareMathOperator*{\influ}{Inf}
+\DeclareMathOperator*{\he}{He}
+
+\newcommand{\tr}{\mathrm{tr}}
+
+\newcommand{\p}{\sP}
+\newcommand{\q}{\sQ}
+\newcommand{\h}{\sH}
+\newcommand{\R}{\sR}
+\newcommand{\s}{\sS}
+\newcommand{\Z}{\sZ}
+\newcommand{\N}{\sN}
+\newcommand{\C}{\sC}
+
+\newcommand{\eps}{\epsilon}
+\newcommand{\dtv}{d_{\mathrm TV}}
+\newcommand{\var}{\mathbf{Var}}
+\newcommand{\cov}{\mathbf{Cov}}
+\newcommand{\D}{\mathcal{D}}
+
+\newcommand{\sgn}{\mathrm{sign}}
+\newcommand{\sign}{\mathrm{sign}}
+\newcommand{\calN}{{\cal N}}
+\newcommand{\calL}{{\cal L}}
+\newcommand{\la}{\langle}
+\newcommand{\ra}{\rangle}
+\newcommand{\Ex}{\mathop{{\bf E}\/}}
+\newcommand{\Ind}{\mathds{1}}
+\newcommand{\1}{\Ind}
+\newcommand{\littleint}{\mathop{\textstyle \int}}
+\newcommand{\littlesum}{\mathop{\textstyle \sum}}
+\newcommand{\littleprod}{\mathop{\textstyle \prod}}
+\newcommand{\wt}{\widetilde}
+\newcommand{\wh}{\widehat}
+
+\newcommand{\ith}{^{(i)}}
+\newcommand{\tth}{^{(t)}}
+\newcommand{\vpar}[2]{\vec #1^{\|_{\vec #2}}}
+\newcommand{\vperp}[2]{\vec #1^{\perp{\vec #2}}}
+
+\newcommand{\jnote}[1]{\color{magenta} J: #1 \color{black}}
+\newcommand{\relu}{\mathrm{Relu}}
+\newcommand{\card}[1]{|#1|}
+
+\DeclareMathOperator{\Var}{Var}
+\renewcommand\Pr{\pr}
+
+%% Document-specific commands
+\newcommand{\GLU}{\mathrm{GLU}}
+\newcommand{\LN}{\mathrm{LayerNorm}}
+\newcommand{\Attn}{\mathrm{Attn}}
+\newcommand{\sm}{\mathrm{softmax}}
+\newcommand{\std}{\mathrm{std}}
+\newcommand{\diag}{\mathrm{diag}}
+\newcommand{\base}{\mathrm{base}}
+\newcommand{\Diag}{\mathrm{Diag}}
+
+\newcommand{\steer}{\mathrm{steer}}
+\newcommand{\FT}{\mathrm{FT}}
+\newcommand{\ReFT}{\mathrm{ReFT}}
+
+\renewcommand{\t}[1]{\tilde{#1}}
+
+\newcommand{\One}{\mathbf{1}}
+
+\newcommand{\col}{\cC}
+\newcommand{\row}{\cR}
+
+\newcommand{\dnote}[1]{\color{magenta} D: #1 \color{black}}
+
+\newcommand{\new}[1]{{\color{red} #1}}
+
+\definecolor{mygreen}{RGB}{11, 102, 35}
+\newcommand{\green}[1]{\color{mygreen}#1 \color{black}}
+\newcommand{\red}[1]{\color{red}#1 \color{black}}
+\newcommand{\blue}[1]{\color{blue}#1 \color{black}}
+
+\newcommand{\smchange}{\Delta}
+\newcommand{\param}{\delta}

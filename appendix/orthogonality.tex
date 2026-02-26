@@ -1,0 +1,135 @@
+\section{Orthogonality}
+
+\label{app:orthogonal}
+
+The hope here is to show that without the orthogonality constraint, in a two-layer model, these two different updates will learn in the same subspace.
+
+Let $X$ be the data matrix, $G$ be the matrix of outputs, and
+\[\hat{G}(X) = (I + \param h) (X + (W + \param W)F(X))\]
+where $F(X)$ is some feature map. The dependence on $X$ will often be dropped for notation simplicity. Also, since it will be frequently used, let 
+\[Y = X + WF\]
+and
+\[R = G - \hat{G}\]
+
+The question becomes what the gradients w.r.t. $\param h$ and $\param W$ are, and how they evolve through gradient descent/flow. Let the loss be a standard MSE loss, i.e.
+\[\cL(\param h, \param W) = \frac{1}{2}\|R\|_F^2\]
+where $G$ is some target we are trying to match. The gradients of this are
+$$\frac{\partial \cL}{\partial (\param h)} = -R(Y + (\param W) F)^\top$$
+$$\frac{\partial \cL}{\partial (\param W)} = -(I + \param h)^\top R F^\top$$
+The gradient flow for this system will be simplified as a row vector of the parameters:
+\[\Dot{[\param h, \param W]} = [RY^\top + RF^\top (\param W)^\top, RF^\top + (\param h)^\top RF^\top]\]
+
+Let the initial states of these matrices be $\param h_0 = 0$ and $\param W_0 = 0$. For the following, we will need the singular value decomposition of $Y$:
+
+\[U\Sigma V^\top = Y\]
+
+\begin{proposition}
+    Under gradient descent, both $\param h$ and $\param W$ will always have their column spaces within the column space of $U$. Additionally, the row-space of $\param h$ is constrained to be within the column space of $U$.
+\end{proposition}
+
+\begin{proof}
+    For $t = 0$, both matrices are 0 hence we are done.
+
+    For $t > 0$, assume this holds for $t-1$. Then
+
+    \begin{align*}
+        \col(\param h_{t}) &= \col(\param h_{t-1} - \eta \frac{\partial \cL}{\partial (\param h)}) \\
+        &\subseteq \col(\param h_{t-1} -\eta A - \eta \param h_{t-1} - \eta \param W_{t-1}) \\
+        &\subseteq \col(U)
+    \end{align*}
+
+    Many of the cross terms cancel when looking at the right singular vectors. Additionally,
+
+    \begin{align*}
+        \row(\param h_{t}) &= \col(\param h_{t}^\top) \\
+        &= \col(\param h_{t-1}^\top - \eta \frac{\partial \cL}{\partial (\param h)}^\top) \\
+        &\subseteq \col(\param h_{t-1}^\top - \eta A - \eta \param W_{t-1}) \\
+        &\subseteq \col(U)
+    \end{align*}
+    
+    Similarly,
+
+    \begin{align*}
+        \col(\param W_{t}) &= \col(\param h_{t-1} - \eta \frac{\partial \cL}{\partial (\param W)}) \\
+        &\subseteq \row(-\eta \param h_{t-1}) \cup \col(\param W_{t-1} -\eta A - \eta \param W_{t-1}) \\
+        &\subseteq \col(U)
+    \end{align*}
+\end{proof}
+
+The above proposition indicates that the parameters $\param W$ and $\param h$ learn in the correct subspace if $Y$ is low-rank. This, however, does not tell us how the directions within these spaces are learned, and if when the updates are constrained to be low-rank, which directions will be learned.
+
+\begin{theorem}
+    When learning the function
+    $$\hat{g}(x) = (I + \param h)(x+(W + \param W)F(x))$$
+    with gradient descent and MSE loss, early in training, $\param h$ and $\param W$ will align with the dominant singular values of $RY^\top$ and $RF^\top$ respectively.
+\end{theorem}
+
+\begin{proof}
+    Let $X$ be the matrix of inputs, $G$ the matrix of labels, $\hat{G}$ the matrix of outputs, $Y=X+WF$, and $F$ the matrix of features $F(x)$ for each input $x$ in $X$, respectively. Early in training, when both $\param h$ and $\param W$ are close to zero, the product $\param h \param W$ can be neglected. As such, we can approximate
+    \[\hat{g}(x) \approx x + (W + \param W)F(x) + \param h(x + W F(x))\]
+    In matrix form,
+    \[\hat{G} \approx X + (\param W)F + (\param h)Y\]
+    From this, the early gradient flow dynamics can be computed:
+    \begin{align*}
+        \Dot{\param h} &= (\hat{G} - G)Y^\top = (\hat{G} - X)Y^\top - ((\param W) F + (\param h) Y)Y^\top \\
+        \Dot{\param W} &= (\hat{G} - G)F^\top = (\hat{G} - X)F^\top - ((\param W) F + (\param h) Y)F^\top \\
+    \end{align*}
+    or equivalently,
+    \begin{align*}
+        \Dot{\begin{bmatrix}
+            \param h & \param W
+        \end{bmatrix}} &= \begin{bmatrix}
+            (\hat{G} - G)Y^\top & (\hat{G} - G)F^\top
+        \end{bmatrix} - \begin{bmatrix}
+            \param h & \param W
+        \end{bmatrix} \begin{bmatrix}
+            YY^\top & YF^\top \\
+            FY^\top & FF^\top \\
+        \end{bmatrix}
+    \end{align*}
+    To simplify notation, let
+    \begin{align*}
+        A &= \begin{bmatrix}
+            YY^\top & YF^\top \\
+            FY^\top & FF^\top \\
+        \end{bmatrix} \\
+        B &=  \begin{bmatrix}
+            (\hat{G} - G)Y^\top & (\hat{G} - G)F^\top
+        \end{bmatrix}
+    \end{align*}
+    This system has a simple analytical solution. Let $U\Lambda U^\top$ be the eigendecomposition of $U$ with an orthonormal basis for $U$ (which is guarantees from $A$ being symmetric).  
+    \begin{align*}
+        \begin{bmatrix}
+            \param h & \param W
+        \end{bmatrix}(t) &= -B U \Lambda^{-1} (e^{t \Lambda} - 1) U^\top
+    \end{align*}
+    Aside from this, noting the gradient flow of both parameters, when $t \approx 0$, it can be seen that the learning is simply
+    \begin{align*}
+        \Dot{\param h} &\approx (\hat{G}-G)Y^\top \\
+        \Dot{\param W} &\approx (\hat{G}-G)F^\top
+    \end{align*}
+    So for very early in training, the learned left singular directions are going to be the dominant singular directions of $(\hat{G}-G)Y^\top$ and $(\hat{G}-G)F^\top$. Therefore, if these directions mostly agree with each other, the two matrices will learn to match $G$ in the same subspaces.
+\end{proof}
+
+% \begin{proposition}
+%     There error between the constant and linear system, denoted as $E(t)$, can be bounded as
+%     \[\|E(t)\| \leq (\|FY^\top\|+\|FF^\top\|+\|FR^\top\|)\|\param W\| + (\|YY^\top\|+\|YF^\top\|+\|YR^\top\|)\|\param h\|\]
+%     \jnote{Check this. The bottom indicates how far the params are, not the }
+% \end{proposition}
+
+% \begin{proof}
+%     The constant and linear systems are as follows:
+%     \begin{align*}
+%         \Dot{\param h}_{c} &= RY^\top \\
+%         \Dot{\param W}_{c} &= RF^\top \\
+%         \Dot{\param h}_{\ell} &= RY^\top - (\param W) FY^\top - (\param h)YY^\top + RF^\top (\param W)^\top \\
+%         \Dot{\param W}_{\ell} &= RF^\top - (\param W) FF^\top - (\param h)YF^\top + (\param h)^\top RF^\top \\
+%     \end{align*}
+%     The norm of the difference between these systems satisfies
+%     \begin{align*}
+%         \|\Dot{\param h}_c - \Dot{\param h}_\ell\| &\leq \|FY^\top\| \|\param W\| + \|RF^\top\|\|\param W\| + \|YY^\top\|\|\param h\| \\
+%         \|\Dot{\param W}_c - \Dot{\param W}_\ell\| &\leq \|FF^\top\| \|\param W\| + \|RF^\top\|\|\param h\| + \|YF^\top\|\|\param h\| \\
+%     \end{align*}
+    
+% \end{proof}
+

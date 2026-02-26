@@ -1,0 +1,154 @@
+\section{Error Propagation}
+
+This section is meant to be useful for analyzing the error when a model with target parameters is known and is attempted to be mimicked. This contains a loose collection of facts about this error control to be used as-needed rather than for a core result in this work.
+
+Regardless of the steering method chosen, one method for this to succeed is to mimic the oracle (i.e. the fine-tuned hidden states) with sufficient accuracy that it damps errors rather than amplifying them. To this end, models with different but similar parameters are considered, which will lead to a condition which guarantees close performance between the two models.
+
+\begin{lemma}
+\label{lma:ln_errors}
+    Let $h, h' \in \R^n$ be such that $\|h - h'\| \leq \epsilon$. Then, the effects of a layer norm are as follows:
+    \[\|\LN(h) - \LN(h')\|_2 \leq \frac{\epsilon}{\min\{\std(h), \std(h')\}}\] 
+\end{lemma}
+
+\begin{proof}
+   Note that $\LN$ can be written as $\LN(h) = \frac{\sqrt{d}Ph}{\|Ph\|_2}$ where $P = I - \frac{1}{d}\One\One^\top$. Note that $P$ is a projection, so $\|P\|_2 = 1$. Thus,
+   \begin{align*}
+       \|\LN(h) - \LN(h')\|_2 &= \sqrt{d}\left\| \frac{Ph}{\|Ph\|_2} - \frac{Ph'}{\|Ph'\|_2}\right\|_2 \\
+       &\leq \sqrt{d}\frac{\|Ph - Ph'\|_2}{\min\{\|Ph\|_2, \|Ph'\|_2\}} \\
+       &= \frac{\|Ph - Ph'\|_2}{\min\{\std(h), \std(h')\}} \\
+       &\leq \frac{\|P\|_2\|h - h'\|_2}{\min\{\std(h), \std(h')\}} \\
+       &= \frac{\epsilon}{\min\{\std(h), \std(h')\}}
+   \end{align*}
+\end{proof}
+
+This is a well established lemma, and allows for the behavior of errors between two hidden vectors to be bounded when passed through an MLP.
+
+\begin{lemma}
+\label{lma:linear_err}
+    Let $\|h-h'\|_2 \leq \epsilon$, $\|h\|_2 = \|h'\|_2 = \sqrt{n}$, and $\|W-W'\|_2 \leq \delta$. Then
+    \begin{equation*}
+        \|Wh-W'h'\|_2 \leq \|W\|_2\epsilon + \sqrt{n}\delta
+    \end{equation*}
+\end{lemma}
+
+\begin{proof}
+    \begin{align*}
+        \|Wh-W'h'\|_2 &= \|Wh-Wh'+Wh'-W'h'\|_2 \\
+        &\leq \|W\|_2\|h-h'\|_2 + \|W-W'\|_2\|h'\|_2 \\
+        &\leq \|W\|_2\epsilon + \sqrt{n} \delta
+    \end{align*}
+\end{proof}
+
+\begin{lemma}
+\label{lma:glu_error}
+    Consider the following function:
+    \[y(h) = \GLU(h) := h + W_d(\sigma(W_g\LN(h)) \odot W_u\LN(h))\]
+    This represents the output of a GLU with layer norm and skip connection. Denote $y'(h)$ to be a similar $\GLU$ with different parameters. Assume that $\|W_*-W_*'\|_2 \leq \delta$ for each parameter $W_*$. Let $\sigma$ be $L$-Lipschitz and be bounded by $B$ (either of these can be taken as infinity if desired). Lastly, let $s = \min\{\std(h), \std(h')\}$. If $\|h - h'\|_2 \leq \epsilon$, then
+    \begin{align*}
+        \|y(h) - y'(h')\|_2 \leq& \epsilon + \sqrt{n}\|W_d\|_2\|W_u\|_2\min\{2B, L (\|W_g\|_2\epsilon/s + \sqrt{n} \delta)\} \\
+        &+ \|W_d\|_2(\|W_u\|_2\epsilon/s + \sqrt{n} \delta)\min\{B, \|\sigma(W_g'\t{h}')\|\} \\
+        &+ \sqrt{n}\|W_u'\|_2\delta \min\{B, \|\sigma(W_g'\t{h}')\|_2\} \\
+    \end{align*}
+\end{lemma}
+
+\begin{proof}
+    Let $\t{h} = \LN(h)$ and $\t{h}' = \LN(h')$. Thus,
+    \begin{align*}
+        \|y(h) - y'(h')\|_2 \leq& \|h - h'\|_2 + \|W_d(\sigma(W_g\t{h}) \odot W_u\t{h}) - W_d'(\sigma(W_g'\t{h}') \odot W_u'\t{h}')\|_2 \\
+        \leq& \epsilon + \|W_d\|_2\|\sigma(W_g\t{h}) \odot W_u\t{h} - \sigma(W_g'\t{h}')\odot W_u'\t{h}'\|_2 \\
+        &+ \|W_d - W_d'\|_2 \|\sigma(W_g'\t{h}')\odot W_u'\t{h}'\|_2 \\
+        \leq& \epsilon + \|W_d\|_2\|\sigma(W_g\t{h}) \odot W_u\t{h} - \sigma(W_g'\t{h}')\odot W_u\t{h}\|_2 \\
+        &+ \|W_d\|_2\|\sigma(W_g'\t{h}') \odot W_u\t{h} - \sigma(W_g'\t{h}')\odot W_u'\t{h}'\|_2 \\
+        &+ \|W_d - W_d'\|_2 \|\sigma(W_g'\t{h}')\odot W_u'\t{h}'\|_2 \\
+    \end{align*}
+    Since $\sigma$ is bounded by $B$, 
+    \begin{align*}
+        \|y(h) - y'(h')\|_2 \leq& \epsilon + \|W_d\|_2\min\{2B\|W_u \t{h}\|_2, \|\sigma(W_g\t{h}) \odot W_u\t{h} - \sigma(W_g'\t{h}')\odot W_u\t{h}\|_2\} \\
+        &+ \|W_d\|_2\min\{B\|W_u\t{h} - W_u'\t{h}'\|_2, \|\sigma(W_g'\t{h}') \odot W_u\t{h} - \sigma(W_g'\t{h}')\odot W_u'\t{h}'\|_2\} \\
+        &+ \|W_d - W_d'\|_2 \min\{B\|W_u'\t{h}'\|_2, \|\sigma(W_g'\t{h}')\odot W_u'\t{h}'\|_2\} \\
+        \leq& \epsilon + \|W_d\|_2\min\{2B, \|\sigma(W_g\t{h}) - \sigma(W_g'\t{h}')\|_2\} \|W_u \t{h}\|_2 \\
+        &+ \|W_d\|_2\min\{B, \|\sigma(W_g'\t{h}')\|\}\|W_u\t{h} - W_u'\t{h}'\|_2 \\
+        &+ \|W_d - W_d'\|_2 \min\{B, \|\sigma(W_g'\t{h}')\|_2\}\|W_u'\t{h}'\|_2 \\
+    \end{align*}
+    Also, since $\sigma$ is $L$-Lipschitz,
+    \begin{align*}
+        \|y(h) - y'(h')\|_2 \leq& \epsilon + \|W_d\|_2\min\{2B, L\|W_g\t{h} - W_g'\t{h}'\|_2\} \|W_u \t{h}\|_2 \\
+        &+ \|W_d\|_2\min\{B, \|\sigma(W_g'\t{h}')\|\}\|W_u\t{h} - W_u'\t{h}'\|_2 \\
+        &+ \|W_d - W_d'\|_2 \min\{B, \|\sigma(W_g'\t{h}')\|_2\}\|W_u'\t{h}'\|_2 \\
+    \end{align*}
+    From Lemma \ref{lma:linear_err},
+    \begin{align*}
+        \|y(h) - y'(h')\|_2 \leq& \epsilon + \|W_d\|_2\min\{2B, L (\|W_g\|_2\|\t{h}-\t{h}'\|_2 + \sqrt{n} \delta)\} \|W_u\|_2 \| \t{h}\|_2 \\
+        &+ \|W_d\|_2\min\{B, \|\sigma(W_g'\t{h}')\|\}(\|W_u\|_2\|\t{h}-\t{h}'\|_2 + \sqrt{n} \delta) \\
+        &+ \|W_d - W_d'\|_2 \min\{B, \|\sigma(W_g'\t{h}')\|_2\}\|W_u'\|_2\|\t{h}'\|_2 \\
+    \end{align*}
+    Finally, using Lemma \ref{lma:ln_errors},
+    \begin{align*}
+        \|y(h) - y'(h')\|_2 \leq& \epsilon + \|W_d\|_2\min\{2B, L (\|W_g\|_2\epsilon/s + \sqrt{n} \delta)\} \|W_u\|_2 \sqrt{n} \\
+        &+ \|W_d\|_2\min\{B, \|\sigma(W_g'\t{h}')\|\}(\|W_u\|_2\epsilon/s + \sqrt{n} \delta) \\
+        &+ \delta \min\{B, \|\sigma(W_g'\t{h}')\|_2\}\|W_u'\|_2\sqrt{n} \\
+    \end{align*}
+\end{proof}
+
+\begin{corollary}
+    For $\sigma$ being the sigmoid function, Lemma \ref{lma:glu_error} becomes
+    \begin{align*}
+        \|y(h) - y'(h')\|_2 \leq& \epsilon + \frac{\|W_d\|_2 \|W_u\|_2\epsilon}{s}\left(\frac{\sqrt{n}}{4}\|W_g\|_2 + 1\right)  \\
+        &+ \sqrt{n}\delta\left(\frac{\sqrt{n}}{4}\|W_d\|_2\|W_u\|_2 + \|W_d\|_2 + \sqrt{n}\|W'_u\|_2\right) 
+    \end{align*}
+\end{corollary}
+
+\begin{proof}
+    Sigmoids have Lipschitz constant 1/4 and is bounded by 1, and
+    \begin{align*}
+        \|y(h) - y'(h')\|_2 \leq& \epsilon + \frac{\sqrt{n}}{4}\|W_d\|_2\|W_u\|_2(\|W_g\|_2\epsilon/s + \sqrt{n} \delta) \\
+        &+ \|W_d\|_2(\|W_u\|_2\epsilon/s + \sqrt{n} \delta) \\
+        &+ \sqrt{n}\|W_u'\|_2\delta  \\
+        =& \epsilon + \frac{\|W_d\|_2 \|W_u\|_2\epsilon}{s}\left(\frac{\sqrt{n}}{4}\|W_g\|_2 + 1\right)  \\
+        &+ \sqrt{n}\delta\left(\frac{\sqrt{n}}{4}\|W_d\|_2\|W_u\|_2 + \|W_d\|_2 + \sqrt{n}\|W'_u\|_2\right)
+    \end{align*}
+\end{proof}
+
+This provides an understanding of the error that occurs in the GLU layers of the transformer. Next, the error through the attention layers is investigated.
+
+\begin{lemma}
+    Consider the following function:
+    \[y(H) = \Attn(H) := H + W_v\LN(H)\sm(\LN(H)^\top W_q^\top W_k \LN(H))\]
+    Assume that for each location $i \in [w]$, it holds that $\|H_i - H_i'\|_2$. Under the assumption that $\|W_* - W_*'\|_2 \leq \delta$ for every parameter $W_*$. Also, let $s = \min\{\std(H_w), \std(H'_w)\}$. Then
+    \begin{align*}
+        \|y(H)_w-y'(H')_w\|_2 \leq& \epsilon + \|W_v\|_2\sqrt{n}\|a-a'\|_1 \\
+        &+ \|W_v\|_2 \epsilon/s \\
+        &+ \delta \sqrt{n} \\
+    \end{align*}
+\end{lemma}
+
+\begin{proof}
+    Let $\t{H} = \LN(H)$ and $\t{H'} = \LN(H')$, where $\LN(\cdot)$ is applied elementwise. Further, let $v = W_v\t{H}$, $q = W_q\t{H}$, $k = W_k\t{H}$, and $a_i = \sm(q_w^\top k_i / \sqrt{n})$. Then
+    \begin{align*}
+        \|y(H)_w-y'(H')_w\|_2 \leq& \|H_w-H'_w\|_2 + \|W_v\t{H}\|_2\| a - a' \|_2 \\
+        &+ \|W_v\t{H}-W_v'\t{H}'\|_2 \|a'\|_2 \\
+        \leq& \|H_w-H'_w\|_2 + \|W_v\t{H}\|_2\| a - a' \|_2 \\
+        &+ \|W_v\|_2\|\t{H}-\t{H}'\|_2 \|a'\|_2 \\
+        &+ \|W_v-W_v'\|_2 \|\t{H}'\|_2\|a'\|_2 \\
+    \end{align*}
+    Note that since $\sum_i a_i = 1$, $\|a_i\|_2 \leq 1$, so the bound can be updated as
+    \begin{align*}
+        % \|y(H)_w-y'(H')_w\|_2 \leq& \epsilon + \|W_v\|_2\sqrt{mn}\| a - a' \|_2 \\
+        \|y(H)_w-y'(H')_w\|_2 \leq& \epsilon + \|W_v\|_2\frac{mn\epsilon}{2s}(\|W_q\|_2 + \|W'_q\|_2)\|W_k\|_2 + mn^{3/2}\|W_v\|_2\delta (\|W_k\|_2 + \|W_q'\|_2) \\
+        &+ \|W_v\|_2\frac{\sqrt{m} \epsilon}{s} + \delta \sqrt{mn} \\
+    \end{align*}
+    since if $\|\t H_i - \t H_i'\|_2 \leq \epsilon / s$, then $\|\t H - \t H'\|_2 \leq \sqrt{m} \epsilon / s$. What remains to be seen is how $\|a - a'\|_2$ behaves. The first thing to note is that the softmax operator is $1/2$-contractive, so
+    \begin{align*}
+        \|a - a'\|_2 \leq& \frac{1}{2}\|\t {H}_w^\top W_q^\top W_k \t H - {\t {H_w'}}^\top {W_q'}^\top W_k' \t {H}'\| _2 \\
+        \leq& \frac{\sqrt{m}}{2} \max_i \{ \|\t{H}_w - \t{H}'\|_2 \|W_q^\top W_k \t{H}_i\| _2 \\
+        &+ \|\t{H}'_w\|_2 \|W_q - W_q'\|_2\| W_k \t{H}_i \|_2 \\
+        &+ \|\t{H}'_w\|_2 \|W_q'\|_2 \|W_k \t{H}_i - W_k' \t{H}_i'\|\} \\
+        \leq& \frac{\sqrt{m}}{2} \max_i \{ \frac{\epsilon}{s} \|W_q\|_2 \|W_k\|_2 \sqrt{n} \\
+        &+ \sqrt{n} \delta\| W_k \|_2 \sqrt{n} \\
+        &+ \sqrt{n} \|W_q'\|_2 (\|W_k\| \frac{\epsilon}{s} + \sqrt{n}\delta)\} \\
+        &= \frac{\sqrt{mn}\epsilon}{2s}(\|W_q\|_2 + \|W'_q\|_2)\|W_k\|_2 + \sqrt{m}n\delta (\|W_k\|_2 + \|W_q'\|_2)
+    \end{align*}
+\end{proof}
+
+
+

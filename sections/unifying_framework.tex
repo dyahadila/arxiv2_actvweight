@@ -1,0 +1,238 @@
+\section{A Unifying Framework for Weight Updates and Activation Steering}
+\label{sec:unifying_framework}
+We begin by describing both steering and fine-tuning within a multi-layer perceptron (MLP) submodule in a Transformer model and highlight their similarities. We begin by describing the similarities between steering and fine-tuning gradients in \Cref{sec:first_order}. Next, we establish an oracle useful for theoretical analyses as a clean learning target; using this, along with empirical evidence, shows that \textbf{\green{post-block} steering leads to expressivity not seen in \blue{post-MLP} steering}. The locations of \red{pre-MLP}, \blue{post-MLP}, and \green{post-block} steering can all be seen in \Cref{fig:main}.
+
+\subsection{Setup and Notation}
+
+We use $\smchange \cdot$ for a small change to a variable, while $\param \cdot$ is a learned update to a model parameter. Steering updates a model's activations by updating $h$ to $h \to h + \param h$. 
+The update $\param h$, called an \textit{adapter}, can depend on the input $h$. For example, in ReFT \cite{wu2024reft}, $\param h$ is a specific, low-rank linear function acting on $h$. An alternative is a low-rank autoencoder, $\param h = W_2 \phi(W_1 h)$, 
+where $W_2 \in \sR^{d \times r}$ and $W_1 \in \sR^{r \times d}$. Fine-tuning is an update to the weights of a model, replacing $W$ with $W + \param W$.
+The parameter $\param W$ is a learned constant.
+
+\subsection{First Order Analysis}
+\label{sec:first_order}
+First, we study the relationship between steering and fine-tuning in order to extract insights into where steering interventions should take place. 
+Consider the Gated Linear Unit (GLU), a common variant of MLP \cite{dauphin2017language, shazeer2020glu} used in most modern LLMs, such as Llama, Gemma, and Qwen. This module is parameterized as $\GLU(h) = W_d(\phi(W_g h) \odot W_u h).$
+
+We compare two different small-norm perturbations to this function: a small change to the activations $h$ and a small change to the parameters $W_d$, $W_g$, $W_u$; with the form
+% \begin{align*}
+% \smchange \GLU_{\steer}(h) = W_d\Big[&
+% \underbrace{\big(\phi'(a_g)\odot a_u\big)\odot (W_g \smchange h)}_{\text{gated path}}
+% \; \\
+% &+\;
+% \underbrace{\phi(a_g)\odot (W_u \smchange h)}_{\text{un-gated path}}
+% \Big] \\
+% &+O(\|h\|^2),
+% \end{align*}
+\begin{align*}
+\smchange &\GLU_{\steer}(h) = \\
+& W_d\Big[
+\underbrace{\big(\phi'(a_g)\odot a_u\big)\odot (W_g \smchange h)}_{\text{gated path}}
++
+\underbrace{\phi(a_g)\odot (W_u \smchange h)}_{\text{un-gated path}}
+\Big]  \\
+&+O(\|\Delta h\|^2),
+\end{align*}
+and 
+\begin{align*}
+    \smchange &\GLU_{\FT}(h) = 
+    (\smchange W_d)m + \\
+    &W_d\Big[\underbrace{\big(\phi'(a_g)\odot a_u\big)\odot ((\smchange W_g) h)}_{\text{gated path}}+\underbrace{\phi(a_g)\odot ((\smchange W_u) h)}_{\text{un-gated path}}
+\Big] \\
+&+O((\|\Delta W_d\| + \|\Delta W_g\| + \|\Delta W_u\|)^2).
+\end{align*}
+% These first-order approximations reveal terms of the same form \emph{with an important exception}: the term $(\smchange W_d)m$. Thus, there is an intimate relationship between steering and fine-tuning. 
+This reveal a close relationship between steering and fine-tuning, differing only by the term $(\smchange W_d)m$.
+
+% \new{This differing term shows that fine-tuning can represent first-order updates outside of what is possible through \red{pre-MLP} steering alone, resulting in the empirical performance of fine-tuning over steering \dnote{Can you check that this is real and I'm not making it up?}}
+% Indeed, this analysis reveals why steering performance is often similar, if not weaker than fine-tuning, since $\smchange \GLU_\steer$ has the same perturbation while $\smchange \GLU_\FT$ has a different parameter for each path.
+
+How can we account for the $(\smchange W_d)m$ term not present in the steering perturbation? A simple way to accommodate it is by using a \textbf{\blue{post-MLP} steering} intervention $\GLU(h) \mapsto \GLU(h) + \param h$ rather than a {\red{pre-MLP} steering} intervention $\GLU(h) \mapsto \GLU(h + \param h)$. Empirically, linear adapters are sufficient in our settings (Section \ref{section:result_rank}), consistent with the first-order viewpoint.
+
+% We validate this first-order analysis empirically in Section \ref{section:result_rank}, where we show that \textbf{nonlinear adapters yield no consistent improvement over linear ones} (Figure \ref{fig:result_rank_nonlinearity}), confirming that higher-order terms contribute negligibly in the low-rank adaptation regime.
+
+
+\begin{center}
+\fbox{
+  \parbox{0.9\linewidth}{
+    \textbf{Takeaway 1.}  
+    For an MLP with small perturbations to weights/activations, \blue{post-MLP} steering can account for fine-tuning updates that \red{pre-MLP} steering cannot.
+  }
+}
+\end{center}
+
+% \subsection{The Oracle}
+% \label{sec:oracle}
+% To further understand the behavior of steering and fine-tuning, we introduce the \textit{oracle}. The goal here is to allow the update $\param h$ to be \textit{freely-parameterized}, and use it to precisely match the hidden state of another model, for example, an SFT-ed model. While this oracle is not a practical model, it provides insights into the relationships between fine-tuning and steering. 
+% % Choosing the SFT model as an oracle, instead of a ``ground truth'' activation that guarantees to predict the ground truth label, stems from the observed similarities between fine-tuning and steering. 
+% \[\param h_\text{oracle} = h_\FT - h_{\text{base}}.\]
+% % While other ``oracles'' exist, this one was the most reasonable from experimentation.
+
+% Specifically, this oracle applies steering \green{post-block}, after the skip connection, in order to account for effects from the skip-connection. The location of the oracle is critical. Since the oracle matches the hidden state of an SFT-ed model, only matching the activations before of after the MLP misses the skip-connection. Thus, while each MLP layer will agree, the effects from attention and the initial embeddings are missed. Indeed, in Figure \ref{fig:mlp_v_attn_norm} we observe that MLP outputs cover at most $70\%$ of block outputs and can get to as low as $40\%$ in some layers.
+
+\subsection{\green{Post-Block} and \blue{Post-MLP}}
+\label{sec:oracle} 
+Equipped with these insights, we study steering expressivity. 
+To further analyze the relationship between steering and fine-tuning, we introduce a theoretical tool: the \textit{oracle}. It is a freely-parameterized activation update that exactly matches the hidden state of a fully fine-tuned (SFT) model:
+\[\param h_\text{oracle} = h_\FT - h_{\text{base}}.\]
+While not a practical model, the oracle provides a clean learning target for understanding the expressivity of different steering locations.
+A key question is \textit{where} this oracle should be applied. Placing it before or after the MLP captures only the MLP's contribution, missing effects from the attention sublayer and skip connection. Figure \ref{fig:mlp_v_attn_norm} confirms this: MLP outputs account for only 40–70\% of total block output magnitude across layers. This motivates placing the oracle \textit{\green{post-block}}—after the skip connection—to capture the full residual stream update.
+
+\input{figs/relative_norm}
+
+% While many freely-parameterized $\param h$ can be used to steer a base model to perform identically to a fine-tuned model, this layer-by-layer approach grants us a major benefit: understanding can be made at a single layer rather than multiple (or all) layers together. It is possible that learned adapters collaborate across layers, violating this layer-wise decomposition. However, if such a oracle exists---specifically an oracle that is close to a linear transformation of the input---then steering with the same type of adapters is \emph{at least} as expressive as fine-tuning. What we find is that linear steering is enough to mimic a fine-tuned models, as seen more in \Cref{sec:experiments}.
+
+A key advantage of this oracle is that it enables layer-wise analysis: rather than reasoning about adapter interactions across the full model, we can study each layer independently. One might worry that learned adapters collaborate across layers in ways that violate this decomposition. However, if such an oracle—specifically, one that is close to a linear transformation of the input—can match the fine-tuned model at each layer, then steering the same type of adapters is \emph{at least} as expressive as fine-tuning. Empirically, we find this to be the case: linear steering is sufficient to recover fine-tuned behavior (see \Cref{sec:experiments}). For our theoretical results, we typically have a vector-valued target learned under MSE loss. These vector-valued targets come from this oracle. 
+
+% \section{Theoretical Analysis}
+
+% We present a few more pieces of understanding as to the similarities and differences between steering and fine-tuning. In contrast to first-order structure showing their similarities, there are some differences. Additionally, we show relationships between different steering locations, and how \blue{post-MLP} and \green{post-block} steering are similar as long as the geometry of the data and MLP features are similar. This inspires two later sections of this paper: joint steering and fine-tuning (Section \ref{section:result_dual}) and \green{post-block} steering (Section \ref{sec:experiments}). 
+
+% \subsection{\green{Post-Block} vs. \blue{Post-MLP}}
+\label{sec:block_vs_mlp}
+
+With the similarity between steering and fine-tuning understood, we investigate how closely a linear \green{post-block} steering update can mimic a ReFT-style \blue{post-MLP} steering.
+
+\begin{theorem}
+    Let $V$ and $V'$ be the right-singular matrices of $h+\Attn(h) + \GLU(h + \Attn(h))$ and $A_p\GLU(h + \Attn(h))$ respectively, and let $X,Y$ be such that $Y_i = h_i + \Attn(h_i)$ and $X_i = \GLU(X_i)$. Then, the optimal relative error satisfies
+    \[\min_A\frac{\|A(X+Y) - A_{p} X\|_F^2}{\|A_p X\|_F^2} = \sum_{i=1}^d \left(\frac{\sigma_i^2}{\sum_{j=1}^d \sigma_j^2}\right) \sin^2 \theta_i,\]
+    where $\sigma_i$ is the $i$-th singular value of $A_p X$ and $\theta_i$ is the $i$-th principle angle between $V$ and $V'$.
+\end{theorem}
+
+\begin{proof}
+    See Appendix \ref{app:specific_location}.
+\end{proof}
+
+This proposition tells us that the ability for a \green{post-block} steering to match a \blue{post-MLP} steering depends on how similar the output of the GLU and the output of $h + \Attn(h)$ are. The greater the difference, the greater the principal angles \cite{Stewart90} will be, and therefore the greater the error. When the skip connection is relatively small, these two subspaces will be unlikely to differ much. 
+% However, this does not mean that other situations where the two are of similar sizes are not capable of matching each other. \jnote{what does this last sentence mean?}
+
+An unfortunate aspect of this error is that we are working with the \textit{right} principal angles rather than the left ones. This means a connection exists in sample space rather than in feature space. To gain intuition about how $A_p X$ and $X + Y$ relate, note that $V$ and $V'$ diagonalize $X^\top A_p^\top A_p X$ and $(X+Y)^\top (X+Y)$, representing the relationships between the data-points. If $A_p X$ and $X + Y$ keep similar points close and non-similar points distant, then $V$ and $V'$ will be similar, shrinking their principal angles. 
+
+As long as the MLP does not perturb the geometry of the data sufficiently, \blue{post-MLP} steering can be approximately replicated by \green{post-block} steering. It thus makes sense to do the more expressive \green{post-block} steering instead.
+
+\begin{center}
+\fbox{
+  \parbox{0.9\linewidth}{
+    \textbf{Takeaway 2.}  
+    \green{Post-block} steering can more directly cover updates to attention from the skip-connection than \blue{post-MLP} steering can.
+  }
+}
+\end{center}
+
+\section{Steering and Fine-Tuning Differences}
+\label{sec:joint_motivation}
+
+Despite their similarities, we now provide insights into \textbf{important differences between steering and fine-tuning}. We investigate what takes place when we use \textit{both} steering and fine-tuning simultaneously. In \Cref{section:result_dual}, we will see that the naive approach to this leads to both components learning similar subspaces---producing little improvement. However, this can be mitigated through orthogonality constraints between the two components (\Cref{sec:orthogonality}). 
+
+The first core difference between steering and fine-tuning is given by the following proposition:
+\begin{proposition}
+    Fix the feature map $F$ (thought of as the hidden state after non-linearity in an MLP) and let
+    \[\hat{g}(x) = (I + \param h)(x + (W_2 + \param W) F(x))\]
+    be the hybrid weight-update and \green{post-block} steering of $g_{\base}(x) = x + W_2 F(x)$. Then, $\hat{g}_i$ can represent almost any linear combination of the inputs $\{x_j\}$ and the features $\{F_j\}$. Furthermore, if either  $\param h = 0$ or $\param W = 0$, which correspond to fine-tuning and steering, respectively, then arbitrary linear combinations become impossible.
+\end{proposition}
+
+
+
+Specifically, fine-tuning ($\param h = 0$) forces $\hat{g}$ to keep the $x$ term fixed, and steering ($\param W = 0$) forces $\hat{g}$ to join updates on $x$ and $F(x)$, leading to the same update on both. Without both, it is impossible to update $x$ and $F(x)$ separately. % The flexibility granted by doing both steering and fine-tuning inspires joint training.
+
+\begin{center}
+\fbox{
+  \parbox{0.9\linewidth}{
+    \textbf{Takeaway 3.}  
+    % Steering and fine-tuning are different. Together, they are \textit{more} expressive.
+    Steering and fine-tuning can express different functions. Together, they are \textit{more} expressive.
+  }
+}
+\end{center}
+
+
+
+\paragraph{An intuitive example.} 
+For a concrete, simple example, consider a task in $\sR^2$ where both $x$ and $F(x)$ are constrained within the $x$-axis. The base model performs:
+% \[x \mapsto \begin{bmatrix}
+%     x + F(x) \\
+%     0
+% \end{bmatrix}.\]
+\[
+x \mapsto \begin{bmatrix} x + F(x), & 0 \end{bmatrix}^{\mathsf T}.
+\]
+Suppose, for example, that $F(x) = \text{ReLU}(x)$. %All that is needed is a function that is not proportional to the identity, i.e. $F(x) \not= \alpha x$. 
+\begin{itemize}
+    \item \textbf{Fine-tuning} only effects $F$. If $F$ is unable to match the identity function $F(x) = x$, then a linear fine-tuning of the output of $F$ is restricted to reweighting $F$: 
+    % \[x \mapsto \begin{bmatrix}
+    %     x + \alpha_1 F(x) \\
+    %     \alpha_2 F(x)
+    % \end{bmatrix}.\]
+    \[x \mapsto \begin{bmatrix}
+        x + \alpha_1 F(x), &
+        \alpha_2 F(x)
+    \end{bmatrix}^{\mathsf T}.\]
+    It is possible that tuning parameters within $F$ itself can modify the output of $F$, but again if $F$ cannot represent the identity, the tuned model cannot use $x$ in their updates.
+    \item \textbf{Steering} affects $x + F(x)$ as a unit. So, $x$ and $F(x)$ cannot be separated if they are already in the same subspace, as is the case in our example:
+    % \[x \mapsto \begin{bmatrix}
+    %     \beta_1(x + F(x)) \\
+    %     \beta_2(x + F(x))
+    % \end{bmatrix}.\]
+    \[x \mapsto \begin{bmatrix}
+        \beta_1(x + F(x)), &
+        \beta_2(x + F(x))
+    \end{bmatrix}^{\mathsf T}.\]
+    Note that in practice, it is possible that $x$ and $F(x)$ are not in the same subspace and could be separated. This would, however, require matrices with large coefficients/norms to amplify these differences to a usable scale. \\
+    \item \textbf{Joint training} gives us both. Fine-tuning can split $F$ into the second dimension. Steering then can weight both terms separately, combining them into arbitrary linear combinations. This is even more important for a task limited to the first dimension:
+    % \[x \mapsto \begin{bmatrix}
+    %     \gamma_1 x + \gamma_2 F(x) \\
+    %     0
+    % \end{bmatrix}.\]
+    \[x \mapsto \begin{bmatrix}
+        \gamma_1 x + \gamma_2 F(x), &
+        0
+    \end{bmatrix}^{\mathsf T}.\]
+\end{itemize}
+The important part in this example is \emph{disentangling the skip-connection}. Without additional dimensions to separate these effects, steering will still have these pieces tied together. Later in Section \ref{sec:result_joint}, we confirm that in real datasets, \textbf{joint training surpasses the performance ceiling of fine-tuning and steering alone}.
+
+
+% \dnote{add teaser for section 6 and how this motivates it}
+
+% However, real models typically parameterize $F(x)$ as something with a non-linearity where certain directions are set to nearly zeros and other act nearly as identity. This can both be seen with a ReLU and with the gating in a GLU. In these cases, it is possible to have one dimension with a constant, positive value that can bias bounded inputs over these gates, effectively reducing $F(x)$ to $Wx$ for some learned matrix $W$. This leads to two issues though: a parameter of the embedding has very large values, and that under gradient descent GD, \jnote{is there something interesting to say here?}
+
+\subsection{Joint Learning in Weight and Activation Space}
+\label{section:result_dual}
+
+\input{figs/joint_features}
+
+Equipped with the insight that fine-tuning and steering play different functional roles and can be made more expressive when combined, we investigate \textbf{joint adaptation}---a strategy that learns in both spaces simultaneously.
+
+% Having established that activation steering can match the expressive power of weight-space fine-tuning, we next investigate whether their combination yields additive or redundant effects. This section studies the joint use of LoRA and our \green{post-block} steering to determine if jointly learning them surpasses the limits of either method in isolation.
+% \dnote{relate to section 4.1 for motivation instead}
+% This section tests doing both steering and fine-tuning simultaneously. Following previous sections, we use \green{post-block} steering, providing us with the most expressive location of those considered here. 
+
+Naively, we could train the parameters in both LoRA-style weight updates and the steering parameters. However, this turns out to work quite poorly, barely out-performing either weight-updates or steering on their own. This stems from the parameters learning in the same subspace.
+\begin{proposition}
+\label{prop:joint_collapse}
+    When learning the simplified model
+    \[y'(x) = (I + \param h) (x + (W + \param W)F(x))\]
+    for learned matrices $\param W$ and $\param h$, early in training under MSE loss between $y$ and $y'$, these matrices have their dominant singular vectors coming from the top singular vectors of $RY^\top$ and $RF^\top$, where $R$, $F$, and $Y$ are matrices comprising $y - y'(x)$, $F(x)$, and $x + WF(x)$. If these two coincide, the two matrices learn the same subspace.
+\end{proposition}
+
+\begin{proof}[Proof (sketch)]
+    When $\param h, \param W \approx 0$, $y'$ can is approximately
+    \[y'(x) \approx x + WF(x) + (\param h)(x + WF(x)) + (\param W)F(x),\]
+    or, with the above matrix notation,
+    \[Y'(X) \approx Y + (\param h)Y + (\param W) F.\]
+    Additionally, the gradient flow dynamics with the MSE loss can be approximated as
+    \[
+    \Dot{\param h} \approx RY^\top \quad \Dot{\param W} \approx RF^\top.
+    \]
+    So, up to higher order error, $\param h$ and $\param W$ will simply be $\alpha RY^\top$ and $\alpha RF^\top$ for some $\alpha$. Since these left singular vectors are aligned, the dominant directions these parameters learn to match are the same.
+\end{proof}
+
+The relationship between the left-singular vectors of $RY^\top$ and $RF^\top$ is not guaranteed. In fact, since $F$ is an arbitrary function, these two can have incredibly dissimilar dominant singular vector spaces. However, for real data such as Winogrande \cite{sakaguchi2021winogrande}, Figure \ref{fig:result_joint_features} shows the inner products for the top 50 singular vectors of these matrices at three layers of the Llama model being trained.
+
+Notably, these figures are nearly diagonal, meaning that these top left-singular subspaces are highly aligned. This leads to an important problem: steering and fine-tuning are going to approximate the same update, at least with only small updates. This, of course, is undesirable, since learning different subspaces would lead to more dimensions of the residual matrix $R$ being learned. 
+
+
+% \paragraph{Results} We evaluate the performance of joint training with orthogonality constraint (Joint-Orth) against its individual components—LoRA ($r=8$) and an Activation Adapter ($r=64$)—as well as full-parameter SFT. To ensure a fair comparison, the adapter rank was selected so that its parameter count is comparable to LoRA (Activation Adapter: $0.34\%$ vs. LoRA: $0.45\%$). Table \ref{tab:exp_joint_rotated} shows that Joint-Orth consistently matches or exceeds the best-performing individual method. In several cases, such as GSM8K on Gemma and BoolQ on Llama, Joint-Orth surpasses the performance of full-parameter SFT.
+
+% Notably, naive joint training (Joint) without this constraint often performs similarly to the strongest individual component, supporting our analysis in Proposition \ref{prop:joint_collapse}, and indicates that the constraint is necessary. Even when Joint-Orth does not provide a boost (e.g., WinoG on Qwen), it still performs similarly to the top-performing baseline. We hypothesize that these instances may involve more complex inter-layer interactions that are not fully disentangled by the orthogonality constraint.
+
+

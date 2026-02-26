@@ -1,0 +1,58 @@
+\section{Notation and Shapes}
+
+\begin{table}[h]
+    \centering
+    \begin{tabular}{|c|c|}
+        \hline
+        Symbol & Meaning \\
+        \hline \hline
+        $\delta A$ & A learned parameter with name $A$ \\
+        $\Delta A$ & A small change in $A$ \\
+        \hline
+        $h$ & The input to the MLP block \\
+        $d_{\text{model}}$ & The embedding dimension of the transformer \\
+        $d_{\text{mlp}}$ & The hidden dimension of each MLP layer \\
+        \hline
+        $X$ & Data matrix \\
+        $Y$ & Base MLP output \\
+        $G$ & Target module output \\
+        $\phi(\cdot)$ & Some non-linearity \\
+        \hline
+        $\cC(\cdot)$ & The column space operator \\
+        $\cR(\cdot)$ & The row space operator \\
+        \hline
+        pre-MLP & Updates to the input of the MLP \\
+        post-MLP & Updates to the output of the MLP \\
+        post-block & Updates to the residual stream, after the skip-connection \\
+        \hline
+    \end{tabular}
+    \caption{Notation}
+    \label{tab:placeholder}
+\end{table}
+
+Let $h\in\mathbb{R}^{d_{\text{model}}}$ denote the input to the MLP block
+(e.g., the post-attention hidden at a given token). We write
+\[
+a = W_1 h \in \mathbb{R}^{d_{\text{mlp}}},\qquad
+m = \phi(a) \in \mathbb{R}^{d_{\text{mlp}}},\qquad
+y = W_2 m \in \mathbb{R}^{d_{\text{model}}},
+\]
+with weight matrices
+\[
+W_1 \in \mathbb{R}^{d_{\text{mlp}}\times d_{\text{model}}},\qquad
+W_2 \in \mathbb{R}^{d_{\text{model}}\times d_{\text{mlp}}}.
+\]
+The nonlinearity $\phi$ acts elementwise; we denote its elementwise derivative
+by $\phi'(a)$ and write $\mathrm{Diag}(\phi'(a))$ for the diagonal matrix
+whose diagonal is $\phi'(a)$.
+
+During fine-tuning we obtain updated weights
+$W_1+\param W_1$ and $W_2+\param W_2$.
+We define the \emph{fine-tuning effect} at $h$ as
+\[
+t(h)\;\stackrel{\text{def}}{=}\;
+y_{\FT}(h) - y(h),
+\qquad
+y_{\FT}(h) \;=\; (W_2+\Delta W_2)\,\phi\!\big((W_1+\Delta W_1)h\big).
+\]
+We derive $t(h)$ to first order in $(\Delta W_1,\Delta W_2)$.

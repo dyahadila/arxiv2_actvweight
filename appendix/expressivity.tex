@@ -1,0 +1,140 @@
+\section{Expressivity}
+
+\subsection{The Specific Location}
+\label{app:specific_location}
+
+Other methods, such as ReFT, steer the outputs of the MLP or the attention modules before the skip-connections are added. In notation, for a steering vector $\param h$, 
+\[y(h) = h + \Attn(h) + (\GLU(h + \Attn(h)) + \param h)\]
+in contrast to the (minorly different) form
+\[y(h) = h + \Attn(h) + \GLU(h + \Attn(h)) + \param h\]
+In principle, these can be identical for a completely freely parameterized $\param h$. However, there is an important difference which is that $\param h$ can only depend on parts of the model and not others. The ReFT location has $\param h (\GLU(h + \Attn(h)))$ while our method has $\param h(y(h))$. To investigate this further in a clean way, take both steering vectors as a linear update from the existing hidden state, i.e.
+\[\param h_{\ReFT} = A_\ReFT h\]
+\[\param h_{\steer} = A_\steer h\]
+
+\begin{proposition}
+    Let $\cD = \{h_i\}_{i \in \cI}$ be a collection of hidden states, and let the following be linear subspaces of functions of $\cD$:
+    \[A = \mathrm{span}\{h + \Attn(h) | h \in \cD\}\]
+    \[B = \mathrm{span}\{\GLU(h + \Attn(h))| h \in \cD\}\]
+    Note that these do not necessarily have to coincide, based on the the down projection $W_d$ in the $\GLU$. In fact, assume that $A \cap B = \{0\}$, and denote the projections onto these subspaces, remove all components from the other as $P_A$ and $P_B$. Then, for any $A_\ReFT$, 
+    \[A_\steer = A_\ReFT P_B\]
+    will satisfy that
+    \[y_\ReFT(h) = y_\steer(h)\]
+    for every $h \in \cD$.
+\end{proposition}
+
+\begin{proof}
+    This is a straightforward application of projections. For $v \in B$, $P_B v = v$, and for $v \in A$, $P_B v = 0$. Thus,
+    \begin{align*}
+        y(h) &= h + \Attn(h) + (\GLU(h + \Attn(h)) + \param h_\steer\\
+        &= h + \Attn(h) + (\GLU(h + \Attn(h)) + A_\steer(h + \Attn(h) + (\GLU(h + \Attn(h))) \\
+        &= h + \Attn(h) + (\GLU(h + \Attn(h)) + A_\ReFT P_B(h + \Attn(h))+ A_\ReFT P_B(\GLU(h + \Attn(h))) \\
+        &= h + \Attn(h) + (\GLU(h + \Attn(h)) + A_\ReFT(\GLU(h + \Attn(h))) \\
+        &= h + \Attn(h) + (\GLU(h + \Attn(h) + \param h_\ReFT) \\
+    \end{align*}
+\end{proof}
+
+In contrast, notice that for $W_d=0$ in the $\GLU$, then $\GLU(h + \Attn(h)) = 0$, thus for any input-dependent $\param h$ only depending on the output of the $\GLU$ can no longer depend on the input. Instead, it is forced to be a constant, fixed vector. In any situation like this, steering after the skip-connection is strictly more expressive than steering before it.
+
+The above proposition is quite strong though, and does not hold for the much-more-common full rank $A$ and/or $B$. It is possible to make a statement about the relative error 
+
+\begin{theorem}
+    Let $V$ and $V'$ be the right-singular matrices of $h+\Attn(h) + \GLU(h + \Attn(h))$ and $A_\ReFT\GLU(h + \Attn(h))$ respectively, and let $X,Y$ be such that $Y_i = h_i + \Attn(h_i)$ and $X_i = \GLU(X_i)$. Then, the optimal relative error satisfies
+    \[\min_A\frac{\|A(X+Y) - A_{\ReFT} X\|_F^2}{\|A_\ReFT X\|_F^2} = \sum_{i=1}^d \left(\frac{(\sigma')_i^2}{\sum_{j=1}^d (\sigma')_j^2}\right) \sin^2 \theta_i\]
+    where $\sigma_i$ is the $i$-th singular value of $A_\ReFT X$ and $\theta_i$ is the $i$-th principle angle between $V$ and $V'$.
+\end{theorem}
+
+\begin{proof}
+    For some $A_{\ReFT}$, the best possible steering matrix $A_{\steer}$ will be
+
+    \[A_{\steer} = \argmin_{A} \cL(A) = \argmin_{A} \frac{\|A(X+Y) - A_{\ReFT} X\|_F^2}{\|A_\ReFT X\|_F^2}\]
+
+    Taking a gradient and setting it to zero,
+
+    \begin{align*}
+        0 &= 2A(X+Y)(X+Y)^\top - 2A_{\ReFT}X(X+Y)^\top \\
+        A &= A_{\ReFT}X(X+Y)^\top ((X+Y)(X+Y)^\top)^{-1}
+    \end{align*}
+
+    Placing this in the loss,
+
+    $$\cL(A_{\steer}) = \frac{1}{n} \|A_{\ReFT} X ((X+Y)^\top((X+Y)(X+Y)^\top)^{-1}(X+Y) - I)\|_F^2$$
+
+    If we write the reduced SVD of $X+Y$ as
+
+    \[U\Sigma V^\top = X + Y,\]
+
+    then the above reduces significantly to
+
+    \[\cL(A_\steer) = \frac{\|A_\ReFT X(I - VV^\top)\|_F^2}{\|A_\ReFT X\|_F^2}\]
+
+    That is, the optimal error is related to how close the row space of $X$ is in the row space of $X+Y$ and thus is projected away. If we let
+    \[U'\Sigma'(V')^\top = A_\ReFT X\]
+    be the SVD of $A_\ReFT X$, we can decompose the numerator of $\cL$ as
+    \begin{align*}
+        \|A_\ReFT X(I - VV^\top)\|_F^2 &= \sum_{i=1}^d (\sigma')_i^2 \|(I - VV^\top) V'_i\|_2^2 \\
+        &= \sum_{i=1}^d (\sigma')_i^2 \sin^2 \theta_i
+    \end{align*}
+    where $\theta_i$ is the $i$-th principle angle between the subspaces spanned by $V$ and $V'$. If the top $r$ singular vectors of $V'$ span the same space as $V$, then $\sin \theta_i = 0$ for $i = 1,\dots,r$. Therefore,
+    \begin{align*}
+        \cL(A_\steer) &= \sum_{i=1}^d \left(\frac{(\sigma')_i^2}{\sum_{j=1}^d (\sigma')_j^2}\right) \sin^2 \theta_i
+    \end{align*}
+\end{proof}
+
+\subsection{Joint vs. Individual Training}
+
+Now that it is established that steering on the residual stream is more expressive than inside the MLP, we now turn to understanding how training both with steering and fine-tuning work together.
+
+\begin{proposition}
+    Fix the feature map $F$ and let
+    \[\hat{g}(x) = (I + \param h)(x + (W_2 + \param W) F(x))\]
+    be the hybrid weight-update and post-block steering of $g_{\base}$. Then, $\hat{g}_i$ can represent almost any linear combination of the inputs $\{x_j\}$ and the features $\{F_j\}$. Furthermore, if either  $\param h = 0$ or $\param W = 0$, which correspond to fine-tuning and steering, respectively, then arbitrary linear combinations become impossible.
+\end{proposition}
+
+\begin{proof}
+    Begin with the negative results. If $\param h = 0$, then $\hat{g}_i$ must have the form
+    \[\hat{g}_i(x) = x_i + \sum_j \alpha_j F_j(x)\]
+    So, unless $F_j$ is a linear map, then $\hat{g}_i$ can only contain a term from the input directly of the form $x_i$, hence any scaling of $x_i$ or any other influence from $x_j$ is missing.
+
+    On the other hand, if $\param W = 0$, then $f'_i$ must have the form
+    \[\hat{g}_i(x) = \sum_j \alpha_j (x_j + F_j(x))\]
+    In this situation, the sum of the input with the features is coupled. Therefore, $\hat{g}_i$ cannot contain arbitrary linear combinations, but rather only linear combinations where the feature and skip-connection indices agree.
+
+    For the positive case, let $\hat{G}$ have its original form with both a weight update and steering, and assume that we want
+    \[\hat{g}_i(x) = \sum_{j} \alpha_{ij} x_j + \beta_{ij}F_j(x)\]
+    Let $A$ and $B$ be the matrices containing these coefficients. To satisfy the $\alpha$ component of the sum, set $\param h = A-I$. 
+
+    Almost always, $A-I$ will be invertible. To satisfy the $\beta$ component of the sum, set $\param W = (A-I)^{-1}B - W_2$.
+\end{proof}
+
+% \begin{proposition}
+%     Let $g$ be some target function and $\hat{g}(x)$ be as above. Then \jnote{todo}
+% \end{proposition}
+
+% \begin{proof}
+%     Let $G$, $F'$, and $X$ be matrices made of columns $g(x)$, $f'(x)$, and $x$ across the different $x$ in the dataset. Also let $A = X + W_2 F$. 
+    
+%     If $\param W = 0$, the best least-squares rank-$2r$ estimate of $\param h$ will be
+%     $$\param h = A^\dagger_{2r} (G-A)$$
+%     where $A^\dagger_{2r}$ is the psuedo-inverse of $A$ restricted to be rank $2r$. The corresponding error is
+%     $$E_h = \|(G - A) - A^\dagger_{2r}(G-A)A\|_F^2$$
+
+%     If $\param h = 0$, the best rank-$2r$ estimate of $\param W$ will be
+%     $$\param W = F^\dagger_{2r}(G-A)$$
+%     The corresponding error is
+%     $$E_W = \|(G - A) - F^\dagger_{2r}(G-A)F\|_F^2$$
+
+%     Now, compare these to the following system: 
+%     $$G \approx x + W_2 F + \param h(x + W_2 F) + (\param W) F \equiv A + (\param h)A + (\param W)F$$
+%     whose rank-$r$ solution is
+%     \begin{equation*}
+%         \begin{bmatrix}
+%             \param h & \param W
+%         \end{bmatrix} = \begin{bmatrix}
+%              A \\ F
+%          \end{bmatrix}^\dagger_{r}(G-A)
+%     \end{equation*}
+%     This system is the linearized version of $f'$, i.e. the $\param h \param W$ term vanishes. 
+
+%     Okay, what if this rank-$r$ psuedo-inverse thing is really two rank-$r$ psuedo-inverses of the two component guys. Then the error would be (this is being too generous btw):
+%     $$E_{both} = \|(G - A) - A^\dagger_r (G-A)A - F^\dagger_r (G-A)F\|_F^2$$
+% \end{proof}

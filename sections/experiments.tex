@@ -1,0 +1,93 @@
+\input{table/main_1B}
+\input{table/instruction_tuning}
+\section{Experiments}
+\label{sec:experiments}
+We empirically evaluate the following claims: 
+
+\begin{itemize}
+
+\item \textbf{Principled steering approximates full-parameter fine-tuning (Section \ref{section:result_main}).} Post-block steering performs within a $0.4\%\text{--}1.5\%$ margin of full-parameter fine-tuning (SFT) while training only $0.04\%$ model parameters.
+
+% \item \textbf{The benefits extend to more complex tasks (Section \ref{section:result_it}).} Our principled steering benefit extends to tasks with more complicated optimization like instruction tuning and RL.
+
+\item \textbf{Generalization to complex training paradigms (Section \ref{section:result_it}).} The effectiveness of our approach extends to more complex optimization landscapes like instruction tuning.
+
+\item \textbf{Non-linear parameterization provides marginal utility (Section \ref{section:result_rank}).} While adding non-linearity to the activation adapters offers stable gains, the improvement is negligible across ranks and model scales.
+
+\item \textbf{Jointly adapting both weights and activations is more expressive (Section \ref{sec:result_joint}).} Joint training in both parameter and activation spaces frequently outperforms individual adaptation methods, accessing a more functional capacity.
+
+\item \textbf{Orthogonality is crucial for joint training (Section \ref{sec:result_joint_orth}).} We find that enforcing the orthogonality constraint (described in Section \ref{sec:orthogonality}) is necessary to prevent functional redundancy and access the benefits of joint adaptation.
+
+\end{itemize}
+
+\paragraph{Datasets.} We evaluate our approach on six benchmarks: three commonsense reasoning datasets, \textbf{BoolQ} \cite{clark2019boolq}, \textbf{Winogrande} \cite{sakaguchi2021winogrande}, \textbf{ARC Challenge} \cite{allenai:arc}; two mathematical reasoning, \textbf{GSM8K} \cite{cobbe2021training} and \textbf{AQuA} \cite{ling-etal-2017-program}; and one long-context task, \textbf{ListOps} from Long Range Arena \cite{tay2020long, nangia2018listops}. Prompt templates and dataset details is available in Appendix \ref{sec:appendix_datasets}.
+
+
+\paragraph{Hyperparameters and Evaluation.} 
+
+For each configuration, we select the optimal learning rate via grid search over five values using a validation set. Tables~\ref{tab:exp_main_highcap} and \ref{tab:exp_main_lowcap} report the mean accuracy of \textbf{five independent runs}; the standard deviations are provided in Appendix \ref{sec:appendix_std}, hyperparameter search space in Appendix \ref{sec:appendix_hparams}, and training setup in Appendix \ref{sec:appendix_training}.
+
+\subsection{Approximating full-parameter SFT}
+\label{section:result_main}
+
+\paragraph{Setup.} We evaluate our approach in two regimes:
+\begin{enumerate}
+    \item \textbf{Performance-oriented PEFT:} We compare against \textbf{LoRA} \cite{hu2022lora}, the industry standard for weight-space adaptation, and \textbf{ReFT} \cite{wu2024reft}, a high-performance representation steering method (Table \ref{tab:exp_main_highcap}).
+    \item \textbf{Ultra-Efficient Steering:} We benchmark against \textbf{LoFiT} \cite{yin2024lofit} and \textbf{JoLA} \cite{lai2025joint}, which target extreme parameter efficiency (Table \ref{tab:exp_main_lowcap}).
+\end{enumerate}
+
+The parameter budget (Params $(\%$)) is measured as the percentage of trainable parameters relative to the total model size. To ensure a fair comparison, we match the parameter counts of most baselines by adjusting our adapter rank. We allocate LoRA a larger budget ($0.45\%$ vs ours $0.04\%$) because its performance degrades significantly at lower ranks. For the variants shown in Table \ref{tab:exp_main_lowcap}, \textit{Ours (1-vec)} denotes a version of our method that trains single steering vectors instead of matrices. All steering adapters in this subsection are linear ($\phi$ is the identity function).
+
+% \paragraph{Results.}
+% Table~\ref{tab:exp_main_highcap} shows that our approach maintains an average performance gap within $0.4\%\text{--}1.5\%$ of SFT while training only $0.04\%$ parameters. On 1B-scale models, we match or outperform LoRA despite training $11\times$ fewer parameters. Compared to ReFT at the same $0.04\%$ budget, our method is significantly more stable on complex tasks. While ReFT on ListOps drops by up to $16.9\%$, our approach limits the gap to $3.1\%$. Across all models, we consistently stays within $1.8\%$ of SFT on GSM8K.
+
+% Table~\ref{tab:exp_main_lowcap} shows that \textbf{our approach achieves state-of-the-art among methods with tiny parameter budgets}. With only $0.003\%\text{--}0.005\%$ trainable parameters, we consistently yield the best performance across all models.
+
+\paragraph{Results.}
+Table~\ref{tab:exp_main_highcap} shows that our approach maintains an average performance gap within $0.4\%$--$1.5\%$ of SFT while training only $0.04\%$ parameters. On 1B-scale models, we match or outperform LoRA despite training $11\times$ fewer parameters. \textbf{Compared to ReFT at the same $0.04\%$ budget, our method is significantly more stable on complex tasks}. The performance gap is particularly pronounced on ListOps, a long-range dependency task where attention plays a critical role. While ReFT drops by up to $16.9\%$, our approach limits the gap to $3.1\%$. This aligns with our theoretical analysis (Takeaway~2): post-block steering captures attention effects that post-MLP methods cannot access.
+
+% Table~\ref{tab:exp_main_lowcap} shows that \textbf{our approach achieves state-of-the-art among methods with tiny parameter budgets}. With only $0.003\%$--$0.005\%$ trainable parameters, we consistently yield the best performance across all models.
+
+Table~\ref{tab:exp_main_lowcap} shows that \textbf{our approach achieves state-of-the-art among methods with tiny parameter budgets}. With only $0.001\%$--$0.005\%$ trainable parameters, we yield the best average performance across all models, with the advantage persisting as model scale increases. While baselines remain competitive on mid-sized models like Qwen-4B, they exhibit significant instability at larger scales, collapsing to an average gap of approximately $-9\%$ on Llama-3.1-8B. In contrast, our approach remains robust, outperforming the best-performing baseline at the 8B scale by a margin of $8.0\%$.
+
+\subsection{Generalization to more complex objectives}
+\label{section:result_it}
+
+\paragraph{Setup.}
+To test the generalization of post-block steering to complex, open-ended generation, we perform instruction tuning using Llama 3.1 8B. We train on Alpaca-Cleaned~\citep{alpaca} (${\sim}52$K pairs) for 3 epochs and compare against full-parameter SFT, LoRA ($r=8$), and ReFT. For ReFT, we evaluate both its published configuration ($r=4$ at layers 3, 9, 18, and 24) and a parameter-matched variant ($r=16$ at all layers). While we report the best of two learning rates for SFT and LoRA, our method uses a fixed learning rate of $2 \times 10^{-3}$. All methods use an effective batch size of $16$. Models are evaluated via AlpacaEval 2.0~\citep{alpaca_eval}, reporting length-controlled (LC) win rates against GPT-4 Turbo and standard errors (SE) across 805 instructions.
+
+\paragraph{Results.} Table~\ref{tab:exp_it} summarizes the instruction tuning performance. Post-block steering with a nonlinear adapter achieves an LC win rate of 11.34\%, falling within 0.15\% gap of full-parameter SFT (11.49\%). Notably, both our linear variant (11.00\%) and the parameter-matched ReFT baseline (10.96\%) exhibit performance comparable to SFT, with both our adapters falling within one standard error of the SFT mean. In contrast, LoRA achieves a lower win rate (10.52\%) despite a significantly larger parameter budget ($0.26\%$). These results confirm that the extreme parameter efficiency of post-block steering generalizes to the challenging regime of open-ended instruction following. Furthermore, the marginal 0.34\% gap between our linear and nonlinear variants suggests that while nonlinear parameterization offers peak performance, the linear approximation is highly robust, a trend we examine more broadly next.
+\input{table/joint}
+
+\input{figs/linearity_scale}
+% \input{figs/joint_orth_vs_vanilla}
+\subsection{Effect of nonlinearity}
+\label{section:result_rank}
+
+
+\paragraph{Setup.} A natural concern is whether our first-order analysis holds under practical training conditions. To test this, we examine how non-linearity interacts with increasing rank and model scale using Qwen3 \cite{yang2025qwen3} model suite (0.6B, 1.7B, 4B, and 8B) on Winogrande.
+
+\paragraph{Results.} Figure~\ref{fig:result_rank_nonlinearity} illustrates the interaction between nonlinearity, rank, and model scale. Across models 1.7B and larger, nonlinear adapters perform comparably to their linear counterparts, and performance remains stable across ranks. This suggests that \textbf{linear shifts are largely sufficient, supporting the validity of our first-order analysis}, and that intervention site matters more than adapter capacity. At 0.6B, we observe performance degradation and increased variance at higher ranks, indicating that smaller models may be more sensitive to overparameterization.
+
+
+\subsection{Joint Training is more expressive}
+\label{sec:result_joint}
+
+\paragraph{Setup.} We compare our joint training with orthogonality constraint (\textbf{Joint-Orth}) against several baselines: full-parameter \textbf{SFT}, individual \textbf{LoRA} ($r=8$ and $r=16$), an individual \textbf{Activation Adapter} ($r=64$), and naive joint training without the constraint (\textbf{Joint}). To ensure a balanced contribution from both weight and activation spaces, we set the adapter rank such that its parameter count is comparable to LoRA’s (Activation Adapter: $0.34\%$ vs. LoRA: $0.45\%$).
+
+% \paragraph{Results.} Table \ref{tab:exp_joint_stacked} shows that Joint-Orth often matches or exceeds the strongest individual baselines, and even sometimes outperforms full-parameter SFT and LoRA with more parameter count. The value of the orthogonality constraint is apparent from naive Joint training, which tends to collapse to its strongest individual component—providing empirical support for the functional redundancy predicted in Proposition \ref{prop:joint_collapse}. When Joint-Orth does not improve performance (e.g., WinoG on Qwen), it remains competitive with the top-performing baseline. 
+% We hypothesize that certain datasets may involve inter-layer dependencies that require more granular disentanglement.
+
+\paragraph{Results.} 
+Table \ref{tab:exp_joint_stacked} shows that Joint-Orth often matches or exceeds the strongest individual baselines, including full-parameter SFT. Notably, Joint-Orth frequently outperforms LoRA $r=16$ despite having a smaller total parameter footprint ($0.79\%$ vs $0.90\%$), particularly on reasoning-heavy tasks like GSM8K. The value of the orthogonality constraint is apparent when compared to naive Joint training, which frequently underperforms its strongest individual component (e.g., Gemma GSM8K), providing empirical support for the functional redundancy predicted in Proposition \ref{prop:joint_collapse}. When Joint-Orth does not improve performance (e.g., WinoG on Qwen), it remains competitive with the top-performing baseline. 
+% We hypothesize that certain datasets may involve inter-layer dependencies that require more granular disentanglement. 
+
+\noindent In reasoning-heavy tasks (e.g., GSM8K, BoolQ), the performance boost from \textbf{Joint-Orth} suggests that weight updates and activation steering target complementary functional roles (e.g., knowledge retrieval and procedural logic). By enforcing orthogonality, we enable these spaces to decouple, allowing the model to surpass even full SFT. Conversely, for linguistic tasks like WinoGrande, weight and activation interventions likely target redundant functional paths, limiting additive gains.
+
+
+\subsection{Orthogonality unlocks joint training benefits}
+\label{sec:result_joint_orth}
+
+\paragraph{Setup.} To test the effect of the orthogonality constraint, we plot the distribution of cosine similarities between the steering shift and the weight update shift. We randomly sample 100 prompts from the Winogrande dataset and evaluate on Llama-3.2-1B. For each layer, we compute (1) the activation adapter's output shift and (2) the LoRA-induced shift, measured as the difference in MLP output with and without the LoRA update. We then compute the cosine similarity between these two shifts.
+
+\paragraph{Results.} Figure \ref{fig:result_joint_orth_vanilla} shows that the naively trained joint model (vanilla, red) shows high correlation between the activation adapter shift and the LoRA shift, confirming the learning-the-same-subspace hypothesis from Section \ref{section:result_dual}. In contrast, the orthogonally projected case (blue) shows very small cosine similarity. While it is tempting to interpret this lack of correlation as the projection nullifying the adapter's contribution, we find the 2-norm of the $W_2$ matrices range from $0.8$ to $1.4$ across layers, demonstrating that the adapter retains significant magnitude (Figure \ref{fig:norm} in Appendix \ref{appendix:adapter_orth_norm}).

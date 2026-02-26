@@ -1,0 +1,600 @@
+\section{Experiment Details}
+
+\subsection{Dataset details}
+\label{sec:appendix_datasets}
+
+Table \ref{tab:dataset_details} shows the number of train, test, and validation set of each dataset we use. We use the default train and test split from the huggingface repository of each dataset. When there is only 2 splits (e.g., in BoolQ and GSM8K) we split train set with ratio 80:20 and random seed 42, and take the :20 split as validation set. 
+\begin{table*}[h]
+\small
+\caption{Dataset details. Validation is created from train; table shows original dataset sizes.}
+\label{tab:dataset_details}
+\centering
+\begin{tabular}{lccc}
+    \toprule
+    Dataset
+          & Train 
+          & Test 
+          & Validation \\
+    \toprule 
+    BoolQ
+        & 9,430
+        & 3,270
+        & -- \\
+    \midrule
+    Winogrande
+        & 9,250
+        & 1,770
+        & 1,270 \\
+    \midrule
+    GSM8K
+        & 8,790
+        & 1,320
+        & -- \\
+    \midrule
+    ListOps
+        & 96,000
+        & 2,000
+        & 2,000 \\
+    \bottomrule
+\end{tabular}
+\end{table*}
+
+Huggingface links:
+\begin{itemize}
+    \item \href{https://huggingface.co/datasets/google/boolq}{BoolQ}
+    
+    \item \href{https://huggingface.co/datasets/allenai/winogrande}{Winogrande} subset: winogrande\_debiased
+    
+    \item \hyperlink{https://huggingface.co/datasets/openai/gsm8k}{GSM8K} subset: main
+
+    \item \hyperlink{https://huggingface.co/datasets/fengyang0317/listops-64}{ListOps}
+\end{itemize}
+
+Table \ref{tab:prompt_templates} details the prompt used for each dataset. 
+
+\begin{table*}[h]
+\small
+\centering
+\caption{Dataset Prompt Templates}
+\label{tab:prompt_templates}
+\begin{tabularx}{\textwidth}{lX}
+    \toprule
+    \textbf{Dataset} & \textbf{Prompt Template} \\
+    \midrule
+    \textbf{BoolQ} & 
+    Answer the question with a true/false based on the given passage. \newline
+    Passage: \texttt{\{passage\}} \newline
+    Question: \texttt{\{question\}} \\
+    \midrule
+    \textbf{Winogrande} &
+    Please choose the correct answer to fill in the blank to complete the given sentence: \texttt{\{sentence\}} \newline
+    Option1: \texttt{\{option1\}} \newline
+    Option2: \texttt{\{option2\}} \\
+    \midrule
+    \textbf{GSM8K} &  
+    \texttt{\{question\}} \\
+    \midrule
+    \textbf{ListOps} &
+    Evaluate the value of the following nested list expression. \newline
+    Return only the final numeric result inside \texttt{<answer>...</answer>}. \newline\newline
+    Expression: \newline
+    \texttt{\{expression\}} \\
+    \bottomrule
+\end{tabularx}
+\end{table*}
+
+
+\subsection{Hyperparameters}
+\label{sec:appendix_hparams}
+
+For all model and method combination, we keep the size of hyperparam space the same to 5. Based on the number of parameters, we shift left and right. Lesser parameters are shifted to the right (higher values), and more parameters to the left. This is to account for the learnability in different parameter count.
+
+For $1$B models, we sweep over the following learning rates:
+\begin{itemize}
+    \item SFT: [$5e^{-6}, 1e^{-5}, 2e^{-5}, 5e^{-5}, 1e^{-4}$]
+    \item LoRA: [$5e^{-5}, 1e^{-4}, 3e^{-4}, 7e^{-4}, 1.5e^{-3}$]
+    \item Activation steering r=8 (ReFT and ours): [$5e^{-4}, 7.5e^{-4}, 1e^{-3}, 2e^{-3}, 3e^{-3}$]
+    \item Activation steering r=1 and vector: [$5e^{-4}, 1e^{-3}, 2e^{-3}, 3e^{-3}, 5e^{-3}$]
+    \item Joint: [$1e^{-4}, 2e^{-4}, 5e^{-4}, 5e^{-4}, 1e^{-3}$]
+\end{itemize}
+
+
+For $4$B models, we sweep over the following learning rates:
+\begin{itemize}
+    \item SFT: [$2e^{-6}, 5e^{-6}, 1e^{-5}, 2e^{-5}, 3e^{-5}$]
+    \item LoRA: [$3e^{-5}, 7e^{-5}, 1.5e^{-4}, 3e^{-4}, 7e^{-4}$]
+    \item Activation steering r=8 (ReFT and ours): [$3e^{-4}, 5e^{-4}, 8e^{-4}, 1.2e^{-3}, 2e^{-3}$]
+    \item Activation steering r=1 and vector: [$5e^{-4}, 7e^{-3}, 1e^{-3}, 2e^{-3}, 3e^{-3}$]
+    \item Joint: [$1e^{-4}, 2e^{-4}, 5e^{-4}, 5e^{-4}, 1e^{-3}$]
+\end{itemize}
+
+For ReFT, we apply the intervention on all layers (as recommended by their paper), and tune the intervention location between the last prompt token (the default in the code) and (p+7, s+7), their best hyperparameter for GSM8K. For LoFIT, we intervene on all heads.
+
+\begin{table*}[h]
+\small
+\caption{Chosen hyperparameters to reproduce experiment numbers (Ours) in Table \ref{tab:exp_main_highcap}}
+\label{tab:hparam_highcap}
+\centering
+\begin{tabular}{lcccc}
+    \toprule
+    Model
+          & BoolQ 
+          & WinoG 
+          & GSM8K 
+          & ListOps \\
+    \toprule 
+    Llama-3.2-1B
+        & $1e^{-3}$
+        & $7.5e^{-4}$
+        & $7.5e^{-4}$
+        & $7.5e^{-4}$ \\
+    \midrule
+    gemma-3-1b
+        & $5e^{-4}$
+        & $7.5e^{-4}$
+        & $2e^{-3}$
+        & $1e^{-3}$ \\
+    \midrule
+    Qwen 3 4B
+        & $5e^{-4}$
+        & $1e^{-3}$
+        & $7.5e^{-4}$
+        & $2e^{-3}$ \\
+    \midrule
+    Llama 3.1 8B
+        & $5e^{-4}$
+        & $5e^{-4}$
+        & $5e^{-4}$
+        & $2e^{-4}$  \\
+    \bottomrule
+\end{tabular}
+\end{table*}
+
+
+\begin{table*}[h]
+\small
+\caption{Chosen hyperparameters to reproduce experiment numbers (Ours) in Table \ref{tab:exp_main_lowcap}}
+\label{tab:hparam_lowcap}
+\centering
+\begin{tabular}{lccccc}
+    \toprule
+    Model & Variant
+          & BoolQ 
+          & WinoG 
+          & GSM8K 
+          & ListOps \\
+    \toprule 
+    \multirow{2}{*}{Llama-3.2-1B}
+    & Ours r=1
+        & $2e^{-3}$
+        & $5e^{-4}$
+        & $5e^{-3}$
+        & $3e^{-3}$ \\
+    & Ours vector 
+        & $5e^{-4}$
+        & $1e^{-3}$
+        & $2e^{-3}$
+        & $1e^{-3}$
+    
+    \\
+    \midrule
+    \multirow{2}{*}{gemma-3-1b}
+    & Ours r=1
+        & $2e^{-3}$
+        & $5e^{-4}$
+        & $1e^{-3}$
+        & $2e^{-3}$
+    \\
+    & Ours vector 
+        & $5e^{-3}$
+        & $5e^{-3}$
+        & $1e^{-3}$
+        & $5e^{-3}$
+    
+    \\
+    \midrule
+    \multirow{2}{*}{Qwen 3 4B}
+    & Ours r=1
+        & $7e^{-4}$
+        & $7e^{-4}$
+        & $1e^{-4}$
+        & $7e^{-4}$ \\
+    & Ours vector 
+        & $2e^{-3}$ 
+        & $2e^{-3}$
+        & $7e^{-4}$
+        & $1e^{-3}$
+    \\
+    \midrule
+    Llama 3.1 8B
+    & Ours r=1
+        & $7e^{-4}$
+        & $7e^{-4}$
+        & $5e^{-4}$
+        & $1e^{-3}$
+        \\
+    & Ours vector 
+        & $7e^{-4}$ 
+        & $7e^{-4}$
+        & $1e^{-3}$
+        & $1e^{-3}$
+    \\
+    \bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{table*}[h]
+\small
+\caption{Chosen hyperparameters to reproduce experiment numbers (Joint Orth) in Table \ref{tab:exp_joint_rotated}}
+\label{tab:hparam_joint}
+\centering
+\begin{tabular}{lccc}
+    \toprule
+    Model
+          & BoolQ 
+          & WinoG 
+          & GSM8K  \\
+    \toprule 
+    Llama-3.2-1B
+        & $7e^{-4}$
+        & $1e^{-4}$
+        & $1e^{-4}$ \\
+    \midrule
+    gemma-3-1b
+        & $5e^{-4}$
+        & $7.5e^{-4}$
+        & $2e^{-3}$ \\
+    \midrule
+    Qwen 3 4B
+        & $5e^{-4}$
+        & $1e^{-3}$
+        & $7.5e^{-4}$ \\
+    \bottomrule
+\end{tabular}
+\end{table*}
+
+
+\subsection{Performance Standard Deviation}
+\label{sec:appendix_std}
+
+
+\begin{table*}[h]
+\small
+\caption{Standard deviation of experiments in Table \ref{tab:exp_main_highcap}}
+\label{tab:std_highcap}
+\centering
+
+\begin{tabular}{ll|c|c|c|c}
+    \toprule
+    Model & Method 
+          & BoolQ 
+          & WinoG 
+          & GSM8K 
+          & ListOps \\
+    \toprule 
+    \multirow{4}{*}{Llama-3.2-1B}
+    & SFT
+        & 0.0
+        & 0.0
+        & 0.0
+        & 0.0 \\
+        
+    & LoRA 
+        & $8.0 \times 10^{-1}$
+        & $4.8$
+        & $5.5\times 10^{-1}$
+        & $7.4\times 10^{-1}$ \\
+        
+    & ReFT 
+        & $6.8 \times 10^{-1}$
+        & $2.1 \times 10^{-1}$
+        & $3.5 \times 10^{-1}$
+        & $4.3 \times 10^{-1}$ \\
+        
+    & Ours 
+        & $2.7 \times 10^{-1}$
+        & $9.2 \times 10^{-1}$
+        & $4.4 \times 10^{-1}$
+        & $2.9 \times 10^{-1}$ \\
+    \midrule
+    \multirow{4}{*}{gemma-3-1b}
+     & SFT
+        & 0.0
+        & 0.0
+        & 0.0
+        & 0.0  \\
+     
+     & LoRA 
+        & $6.1 \times 10^{-1}$
+        & $3.3$
+        & $3.0 \times 10^{-1}$
+        & $9.3$ \\
+     
+     & ReFT 
+        & $6.0 \times 10^{-1}$
+        & $0.0$
+        & $6.5 \times 10^{-1}$
+        & $6.7 \times 10^{-1}$ \\
+     
+     & Ours
+        & $3.3 \times 10^{-1}$
+        & $7.8 \times 10^{-1}$
+        & $2.0 \times 10^{-1}$
+        & $1.7 \times 10^{-1}$ \\
+    \midrule
+    \multirow{4}{*}{Qwen 3 4B}
+    & SFT
+        &  0.0
+        &  0.0
+        &  0.0
+        &  0.0  \\
+        
+    & LoRA 
+        & $3.3 \times 10^{-1}$
+        & $8.0 \times 10^{-1}$
+        & $7.2 \times 10^{-1}$
+        & $7.3 \times 10^{-1}$  \\
+        
+    & ReFT 
+        & $3.8 \times 10^{-1}$
+        & $1.6 \times 10^{-1}$
+        & $1.20$
+        & $1.01$ \\
+        
+    & Ours
+        & $2.4 \times 10^{-1}$
+        & $1.1$
+        & $1.0$
+        & $2.5 \times 10^{-1}$ \\
+    \midrule
+    \multirow{4}{*}{Llama 3.1 8B}
+    & SFT
+        &  0.0
+        &  0.0
+        &  0.0
+        &  0.0  \\
+        
+    & LoRA 
+        & $4.0 \times 10^{-1}$
+        & $5.2 \times 10^{-1}$
+        & $8.2 \times 10^{-1}$
+        & $1.45$  \\
+        
+    & ReFT 
+        & $7.0 \times 10^{-1}$
+        & $1.8$
+        & $6.3 \times 10^{-1}$
+        & $4.2 \times 10^{-1}$ \\
+        
+    & Ours
+        & $3.7 \times 10^{-1}$
+        & $3.3 \times 10^{-1}$
+        & $1.2$
+        & $1.9$ \\
+    \bottomrule
+\end{tabular}
+\end{table*}
+
+Table \ref{tab:std_highcap} shows the standard deviation across the 5 runs of the numbers shown in Table \ref{tab:exp_main_highcap}. We report a single SFT run (deterministic), hence std dev is not applicable.
+
+
+\begin{table*}[h]
+\small
+\caption{Standard deviation of experiments in Table \ref{tab:exp_main_lowcap}}
+\label{tab:std_lowcap}
+\centering
+
+\begin{tabular}{ll|c|c|c|c}
+    \toprule
+    Model & Method 
+          & BoolQ 
+          & WinoG 
+          & GSM8K 
+          & ListOps \\
+    \toprule 
+    \multirow{4}{*}{Llama-3.2-1B}
+        
+    & LoFIT 
+        & $8.0 \times 10^{-1}$
+        & $4.8$
+        & $5.5\times 10^{-1}$
+        & $7.4\times 10^{-1}$ \\
+        
+    & JoLA 
+        & $6.8 \times 10^{-1}$
+        & $2.1 \times 10^{-1}$
+        & $3.5 \times 10^{-1}$
+        & $4.3 \times 10^{-1}$ \\
+        
+    & Ours vector 
+        & $4.2 \times 10^{-1}$
+        & $5.2 \times 10^{-1}$
+        & $4.5 \times 10^{-1}$
+        & $3.4 \times 10^{-1}$ \\
+
+    & Ours r=1 
+        & $4.7 \times 10^{-1}$
+        & $4.7 \times 10^{-1}$
+        & $5.1 \times 10^{-1}$
+        & $3.7 \times 10^{-1}$ \\
+        
+    \midrule
+    \multirow{4}{*}{gemma-3-1b}
+     
+     & LoFIT 
+        & $5.1 \times 10^{-1}$
+        & $7.1 \times 10^{-1}$
+        & $1.02$
+        & $3.0 \times 10^{-1}$ \\
+     
+     & JoLA 
+        & $5.3 \times 10^{-1}$
+        & $3.2 \times 10^{-1}$
+        & $1.10$
+        & $2.5 \times 10^{-1}$ \\
+     
+     & Ours vector
+        & $8.2 \times 10^{-1}$
+        & $8.9 \times 10^{-1}$
+        & $6.4 \times 10^{-1}$
+        & $2.7 \times 10^{-1}$ \\
+
+    & Ours r=1 
+        & $1.20$
+        & $7.9 \times 10^{-1}$
+        & $8.2 \times 10^{-1}$
+        & $2.4 \times 10^{-1}$ \\
+    \midrule
+    \multirow{4}{*}{Qwen 3 4B}
+        
+    & LoFIT 
+        & $5.4 \times 10^{-1}$
+        & $9.2 \times 10^{-1}$
+        & $6.2 \times 10^{-1}$
+        & $3.9 \times 10^{-1}$  \\
+        
+    & JoLA 
+        & $2.2 \times 10^{-2}$
+        & $1.03$
+        & $5.4 \times 10^{-1}$
+        & $1.1 \times 10^{-1}$ \\
+        
+    & Ours vector
+       & $2.8 \times 10^{-1}$
+        & $5.1 \times 10^{-1}$
+        & $8.5 \times 10^{-1}$
+        & $4.1 \times 10^{-1}$ \\
+
+     & Ours r=1 
+        & $2.5 \times 10^{-1}$
+        & $5.8 \times 10^{-1}$
+        & $7.5 \times 10^{-1}$
+        & $4.4 \times 10^{-1}$ \\
+    \midrule
+    \multirow{4}{*}{Llama 3.1 8B}
+        
+    & LoFIT 
+        & $6.4 \times 10^{-1}$
+        & $1.2$
+        & $1.3$
+        & $4.8 \times 10^{-1}$ \\
+        
+    & JoLA 
+        & $7.6 \times 10^{-1}$
+        & $1.67$
+        & $9.7 \times 10^{-1}$
+        & $4.2 \times 10^{-1}$ \\
+        
+    & Ours vector
+       & $1.8 \times 10^{-3}$
+        & $1.2 \times 10^{-3}$
+        & $1.3 \times 10^{-3}$
+        & $1.1 \times 10^{-3}$ \\
+
+     & Ours r=1 
+        & $2.1 \times 10^{-1}$
+        & $4.7 \times 10^{-1}$
+        & $1.1$
+        & $1.9$ \\
+    \bottomrule
+\end{tabular}
+\end{table*}
+
+Table \ref{tab:std_lowcap} shows the standard deviation across the 5 runs of the numbers shown in Table \ref{tab:exp_main_lowcap}.
+
+
+\begin{table*}[h]
+\small
+\caption{Standard deviation of experiments in Table \ref{tab:exp_joint_rotated}}
+\label{tab:std_joint}
+\centering
+
+\begin{tabular}{ll|c|c|c}
+    \toprule
+    Model & Method 
+          & BoolQ 
+          & WinoG 
+          & GSM8K \\
+    \toprule 
+    \multirow{4}{*}{Llama-3.2-1B}
+        
+    & LoRA 
+        & $8.17 \times 10^{-1}$
+        & 4.86 
+        & $5.50 \times 10^{-1}$ \\
+        
+    & Adapter 
+        & $4.74 \times 10^{-1}$
+        & $4.10 \times 10^{-1}$
+        & $1.48 \times 10^{-1}$ \\
+        
+    & Joint
+        & $8.14 \times 10^{-1}$
+        & 3.03 
+        & 1.58 \\
+
+    & Joint Orth 
+        & $5.08 \times 10^{-1}$
+        & 4.02 
+        & $5.97 \times 10^{-1}$ \\
+        
+    \midrule
+    \multirow{4}{*}{gemma-3-1b}
+     
+     & LoRA 
+        & $6.11 \times 10^{-1}$
+        & 3.34 
+        & $3.03 \times 10^{-1}$ \\
+     
+     & Adapter 
+        & $6.91 \times 10^{-1}$
+        & $6.42 \times 10^{-1}$
+        & $5.46 \times 10^{-1}$ \\
+     
+     & Joint
+        & $9.28 \times 10^{-1}$
+        & $9.09 \times 10^{-1}$
+        & $2.84$\\
+
+    & Joint Orth
+        & $9.32 \times 10^{-1}$
+        & 1.32 
+        & 1.04 \\
+    \midrule
+    \multirow{4}{*}{Qwen 3 4B}
+        
+    & LoRA 
+        & $3.29 \times 10^{-1}$
+        & $8.02 \times 10^{-1}$
+        & $7.16 \times 10^{-1}$ \\
+        
+    & Adapter 
+        & $3.08 \times 10^{-1}$
+        & $7.23 \times 10^{-1}$
+        & $6.58 \times 10^{-1}$ \\
+        
+    & Joint
+       & 1.02
+        & $6.14 \times 10^{-1}$
+        & $9.86 \times 10^{-1}$ \\
+
+     & Joint Orth
+        & $5.41 \times 10^{-1}$
+        & 1.34 
+        & $1.30 \times 10^{-1}$ \\
+    \bottomrule
+\end{tabular}
+\end{table*}
+
+Table \ref{tab:std_joint} shows the standard deviation of the numbers shown in Table \ref{tab:exp_joint_rotated}.
+
+\subsection{Hardware Details}
+\label{sec:appendix_hardware}
+All experiments are conducted on a single NVIDIA A100-SXM4-40GB for 1B and 4B models, and on a single NVIDIA A100-SXM4-80GB for 8B model (Section \ref{section:result_rank}).
+
+\subsection{Training Setup.}
+\label{sec:appendix_training}
+All models are trained using the AdamW optimizer \cite{Loshchilov2017DecoupledWD} with a batch size of 8 (simulated via gradient accumulation where necessary for larger models). For SFT and LoRA, we employ a cosine learning rate scheduler with a warmup ratio of $0.1$ and $0.06$, respectively. In contrast, following the minimalist design of activation-based steering, our adapter and the ReFT baseline do not utilize weight decay, warmup, or a learning rate scheduler. BoolQ, Winogrande, and ListOps are trained for 1 epoch and GSM8K for 3 epochs.
+
+\subsection{Code}
+Our code is available here: \href{https://anonymous.4open.science/r/actvweight-C6AC}{https://anonymous.4open.science/r/actvweight-C6AC}

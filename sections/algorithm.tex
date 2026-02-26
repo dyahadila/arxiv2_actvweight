@@ -1,0 +1,26 @@
+\section{Principled Steering and Joint Adaptation}
+\label{sec:algorithm}
+Building on the theoretical framework established in Section \ref{sec:unifying_framework} and \ref{sec:joint_motivation}, we now translate our analysis of weight-activation equivalence (and their differences) \textbf{into actionable algorithmic innovations}. First, our derivation of the mapping between spaces identifies the most expressive intervention site within the Transformer block, leading to the \textbf{post-block steering} method. Second, the functional differences observed between weight and activation updates motivates a \textbf{joint adaptation} regime. In the following subsections, we detail the implementation of these techniques.
+
+
+\subsection{Post-Block Steering}
+\label{sec:post_block_steering}
+
+We parameterize our intervention as a bottleneck adapter:
+\begin{align*}
+    h &\to h +  W_2 \phi(W_1 h),
+\end{align*}
+where $W_1 \in \mathbb{R}^{r \times d}$ and $W_2 \in \mathbb{R}^{d \times r}$ project the hidden state $h$ into a low-dimensional subspace of rank $r$ and project it back to the model's dimension. We evaluate both linear and non-linear variants, where $\phi$ is either the identity function or a non-linear activation (e.g., SiLU). While structurally similar to ReFT \cite{wu2024reft},  we introduce two principled improvements derived from Section \ref{sec:unifying_framework}:
+\begin{itemize}
+    \item \textbf{Theoretically-justified Locus:} We shift the intervention site to the \textbf{post-block output} (Figure \ref{fig:main}, right), a choice dictated by our derivation of the weight-activation map.
+    \item \textbf{Global Scope:} Our analysis establishes that weight and activation updates equivalence requires global modification, while ReFT treats intervention layers as discrete hyperparameters requiring empirical search. Consequently, we apply the intervention at \textit{every} model layer by default.
+\end{itemize}
+
+\subsection{Orthogonality-Constrained Joint Adaptation}
+\label{sec:orthogonality}
+Given the tendency for weight and activation updates to converge into the same subspace early in training—resulting in functional redundancy (Section \ref{section:result_dual})—we enforce an orthogonality constraint between the output spaces of the steering intervention and the weight update to prevent this collapse.
+
+Specifically, we define $W_2$ as the output projector for the steering adapter and $B$ as the output projector for the weight update (e.g., the LoRA $B$ matrix). We compute $V$, the orthogonal basis for the column space of $B$, and project $W_2$ onto the orthogonal complement:
+\[W_2 \mapsto (I - VV^\top)W_2.\]
+This operation ensures that $W_2$ and $B$ operate in strictly orthogonal subspaces, forcing the activation updates to learn features complementary to the weight updates.
+

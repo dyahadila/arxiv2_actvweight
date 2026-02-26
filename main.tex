@@ -1,0 +1,76 @@
+\documentclass[letterpaper]{article} %DO NOT CHANGE THIS
+
+\usepackage{times}  %Required
+\usepackage{helvet}  %Required
+\usepackage{courier}  %Required
+\usepackage{url}  %Required
+\usepackage{graphicx}  %Required
+\frenchspacing  %Required
+\setlength{\pdfpagewidth}{8.5in}  %Required
+\setlength{\pdfpageheight}{11in}  %Required
+
+\usepackage{amsthm}
+
+% Macros and packages used in the paper
+\usepackage{basic}
+\usepackage{macros}
+
+% Author formatting
+\usepackage{authblk}
+
+\title{Weight Updates as Activation Shifts: A Principled Framework for Steering}
+
+\renewcommand\Authsep{\hspace{2em}}
+\renewcommand\Authand{\hspace{2em}}
+\renewcommand\Authands{\hspace{2em}}
+
+\renewcommand\Authfont{\normalfont}
+\renewcommand\Affilfont{\small}
+
+\author[$\dagger$,*]{Dyah Adila}
+\author[$\dagger$,*]{John Cooper}
+\author[$\dagger$]{Alexander Yun}
+\author[$\dagger$]{Avi Trost}
+\author[$\dagger$]{Frederic Sala}
+
+\affil[*]{Equal Contribution}
+\affil[$\dagger$]{Department of Computer Science, University of Wisconsin-Madison}
+\affil[ ]{\footnotesize{\texttt{\{adila, jfcooper2, fredsala\}@wisc.edu}}}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+Activation steering promises to be an extremely parameter-efficient form of adaptation, but its effectiveness depends on critical design choices---such as intervention location and parameterization---that currently rely on empirical heuristics rather than a principled foundation. We establish a first-order equivalence between activation-space interventions and weight-space updates, deriving the conditions under which activation steering can replicate fine-tuning behavior. This equivalence yields a \textbf{principled framework for steering design} and identifies the post-block output as a theoretically-backed and highly expressive intervention site. We further explain why certain intervention locations outperform others and show that weight updates and activation updates play distinct, complementary functional roles. This analysis motivates a new approach---\textbf{joint adaptation}---that trains in both spaces simultaneously.
+Our post-block steering method achieves accuracy within $0.2\%\text{--}0.9\%$ of full-parameter tuning while training only $0.04\%$ of model parameters, consistently outperforming prior activation steering methods such as ReFT and PEFT approaches including LoRA while using significantly fewer parameters. Finally, we show that joint adaptation often surpasses the performance ceilings of weight and activation updates in isolation, introducing a new paradigm for efficient model adaptation.\footnote{Code is available in the following link: \href{https://github.com/SprocketLab/steerling.git}{https://github.com/SprocketLab/steerling.git}}
+\end{abstract}
+
+\input{sections/introduction}
+
+\input{sections/related_work}
+
+\input{sections/unifying_framework}
+
+\input{sections/algorithm}
+
+\input{sections/experiments}
+
+\input{sections/conclusion}
+
+\input{sections/impact_statement}
+
+\nocite{langley00}
+
+\bibliography{references}
+\bibliographystyle{plainnat}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% APPENDIX
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\newpage
+\appendix
+
+\input{appendix/appendix}
+
+\end{document}

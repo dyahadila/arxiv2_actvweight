@@ -1,0 +1,110 @@
+\begin{table*}[t!]
+\small
+\caption{Comparison against SFT in 4B model. $\Delta$ is performance difference relative to SFT.}
+\label{tab:exp_main_4b}
+\centering
+\setlength\tabcolsep{4pt}
+\begin{tabular}{llc|cc|cc|cc|cc|c}
+    \toprule
+    Model & Method & Params (\%) 
+          & BoolQ & $\Delta$ 
+          & WinoG & $\Delta$ 
+          & GSM8K & $\Delta$ 
+          & ListOps & $\Delta$ 
+          & Avg.  \\
+    \toprule
+    \multirow{5}{*}{Qwen 3 4B}
+    & SFT
+        & \cellcolor{green!10}{100.0\%}
+        &  91.4 & \cellcolor{blue!10}{0.0}
+        &  83.0 & \cellcolor{blue!10}{0.0}
+        &  37.0 & \cellcolor{blue!10}{0.0}
+        &  77.1 & \cellcolor{blue!10}{0.0}
+        & \cellcolor{yellow!10}{0.0} \\
+        
+    & LoRA 
+        & \cellcolor{green!10}{0.41\%}
+        & 91.0 & \cellcolor{blue!10}{\textbf{-0.4}}
+        & 84.6 & \cellcolor{blue!10}{\textbf{+1.6}}
+        & 37.6 & \cellcolor{blue!10}{+0.6}
+        & 78.0 & \cellcolor{blue!10}{\textbf{+0.9}}
+        & \cellcolor{yellow!10}{\textbf{+0.7}} \\
+        
+    & ReFT 
+        & \cellcolor{green!10}{0.04\%}
+        & 90.5 & \cellcolor{blue!10}{-0.9}
+        & 64.9 & \cellcolor{blue!10}{-18.1}
+        & 37.7 & \cellcolor{blue!10}{+0.7}
+        & 68.7 & \cellcolor{blue!10}{-8.4}
+        & \cellcolor{yellow!10}{-6.7} \\
+    \cmidrule(lr){2-12}
+    & Ours r=8 (nonlinear) 
+        & \cellcolor{green!10}{0.04\% }
+        & 90.7 & \cellcolor{blue!10}{\underline{-0.7}}
+        & 82.4 & \cellcolor{blue!10}{\underline{-0.6}}
+        & 38.1 & \cellcolor{blue!10}{\textbf{+1.1}}
+        & 65.7 & \cellcolor{blue!10}{-11.4}
+        & \cellcolor{yellow!10}{-2.9} \\
+        
+    & Ours r=8 (linear)  
+        &  \cellcolor{green!10}{0.04\% }
+        & 90.7 & \cellcolor{blue!10}{\underline{-0.7}}
+        & 80.6 & \cellcolor{blue!10}{-2.4}
+        & 37.4 & \cellcolor{blue!10}{\underline{+0.4}}
+        & 74.0 & \cellcolor{blue!10}{\underline{-3.1}}
+        & \cellcolor{yellow!10}{\underline{-1.5} }\\
+    \bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{table*}[t!]
+\small
+\caption{Comparison with methods with tiny parameter budgets. $\Delta$ is performance difference relative to SFT.}
+\label{tab:exp_qwen_lowcap}
+\centering
+\setlength\tabcolsep{3pt}
+\begin{tabular}{llc|cc|cc|cc|cc|c}
+    \toprule
+    Model & Method & Params (\%) 
+          & BoolQ & $\Delta$ 
+          & WinoG & $\Delta$ 
+          & GSM8K & $\Delta$ 
+          & ListOps & $\Delta$ 
+          & Avg. \\
+    \toprule
+    \multirow{4}{*}{Qwen 3 4B}
+    & LoFIT 
+        & \cellcolor{green!10}{0.003\% }
+        & 90.2 & \cellcolor{blue!10}{\underline{-1.2}}
+        & 77.8 & \cellcolor{blue!10}{-5.2}
+        & 39.1 & \cellcolor{blue!10}{\textbf{+2.1}}
+        & 65.3 & \cellcolor{blue!10}{\textbf{-11.8}} 
+        & \cellcolor{yellow!10}{\underline{-4.0}} \\
+
+    & JoLA 
+        & \cellcolor{green!10}{0.007\% }
+        & 89.6 & \cellcolor{blue!10}{-1.8}
+        & 75.7 & \cellcolor{blue!10}{-7.3}
+        & 38.9 & \cellcolor{blue!10}{+1.9}
+        & 64.5 & \cellcolor{blue!10}{-12.6} 
+        & \cellcolor{yellow!10}{-5.0} \\
+    \cmidrule(lr){2-12}
+    & Ours vector
+        & \cellcolor{green!10}{0.003\% }
+        & 90.4 & \cellcolor{blue!10}{\textbf{-1.0}}
+        & 79.0 & \cellcolor{blue!10}{\underline{-4.0}}
+        & 37.1 & \cellcolor{blue!10}{+0.1}
+        & 65.3 & \cellcolor{blue!10}{\textbf{-11.8}}
+        & \cellcolor{yellow!10}{-4.2} \\
+
+    & Ours r=1
+        & \cellcolor{green!10}{0.005\% }
+        & 90.0 & \cellcolor{blue!10}{-1.4}
+        & 80.2 & \cellcolor{blue!10}{\textbf{-2.8}}
+        & 39.1 & \cellcolor{blue!10}{\textbf{+2.1}}
+        & 63.6 & \cellcolor{blue!10}{-13.5} 
+        & \cellcolor{yellow!10}{\textbf{-3.9}} \\
+    
+    \bottomrule
+\end{tabular}
+\end{table*}
